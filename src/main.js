@@ -3,10 +3,11 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import Lenis from 'lenis';
 import { MENU, SIZES, DELIVERY_ZONES, PASTRIES, TOPPINGS } from '../shared/store.js';
-import { BRAND, REVIEWS, VIBES, AMBASSADOR, MOTION_MENU_VIDEO } from './content.js';
+import { BRAND, REVIEWS, VIBES, AMBASSADOR, MOTION_MENU_VIDEO, MOTION_MENU_POSTER } from './content.js';
 import { $, $$, cedi, esc, api } from './ui.js';
 import { initCart, openSizePicker, setUser } from './cart.js';
 import { initJingle } from './jingle.js';
+import { initSite, openTrack } from './site.js';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -160,6 +161,7 @@ function renderVibes() {
 
 function renderMotionMenu() {
   const v = $('#motionVideo');
+  v.poster = MOTION_MENU_POSTER;
   attachVideo(v, MOTION_MENU_VIDEO, { onReady: () => { $('#motionFallback').remove(); $('#motionCredit').hidden = false; } });
   autoplayWhenVisible([v]);
 
@@ -190,9 +192,6 @@ function renderFooter() {
   ph.textContent = `Call ${BRAND.phoneDisplay}`;
   const em = $('#footEmail');
   if (BRAND.email) { em.href = `mailto:${BRAND.email}`; em.textContent = BRAND.email; } else em.parentElement.remove();
-  $('#sTiktok').href = BRAND.socials.tiktok;
-  $('#sInsta').href = BRAND.socials.instagram;
-  $('#sSnap').href = BRAND.socials.snapchat;
   $('#year').textContent = new Date().getFullYear();
 }
 
@@ -411,6 +410,7 @@ renderVibes();
 renderMotionMenu();
 renderFooter();
 initCart();
+initSite();
 initJingle($('#jingleBtn'));
 initAuthNav();
 

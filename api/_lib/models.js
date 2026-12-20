@@ -17,6 +17,9 @@ const userSchema = new Schema({
   avatar: { url: String, publicId: String },
   photos: { type: [photoSchema], default: [] },
   favouriteDrink: { type: String, maxlength: 40 },
+  role: { type: String, enum: ['customer', 'admin'], default: 'customer' },
+  disabled: { type: Boolean, default: false },
+  createdBy: { type: String }, // admin email if created from the dashboard
   lastLoginAt: Date,
 }, { timestamps: true });
 
@@ -35,6 +38,7 @@ userSchema.methods.toPublic = function toPublic() {
     avatar: this.avatar?.url || '',
     photos: (this.photos || []).map((p) => ({ id: p._id.toString(), url: p.url })),
     favouriteDrink: this.favouriteDrink || '',
+    role: this.role || 'customer',
     createdAt: this.createdAt,
   };
 };
@@ -82,7 +86,24 @@ const orderSchema = new Schema({
   ip: String,
 }, { timestamps: true });
 
+// Reviews, complaints, reports and suggestions from customers.
+const feedbackSchema = new Schema({
+  type: { type: String, enum: ['review', 'complaint', 'report', 'suggestion'], required: true, index: true },
+  rating: { type: Number, min: 1, max: 5 },
+  flavour: String,
+  message: { type: String, required: true, maxlength: 1500 },
+  name: { type: String, maxlength: 80 },
+  email: { type: String, maxlength: 254 },
+  phone: { type: String, maxlength: 20 },
+  orderRef: { type: String, maxlength: 30 },
+  user: { type: Schema.Types.ObjectId, ref: 'User' },
+  status: { type: String, enum: ['new', 'approved', 'hidden', 'resolved'], default: 'new', index: true },
+  reply: { type: String, maxlength: 1000 },
+  ip: String,
+}, { timestamps: true });
+
 export const User = mongoose.models.User || mongoose.model('User', userSchema);
 export const Otp = mongoose.models.Otp || mongoose.model('Otp', otpSchema);
 export const RateLimit = mongoose.models.RateLimit || mongoose.model('RateLimit', rateSchema);
+export const Feedback = mongoose.models.Feedback || mongoose.model('Feedback', feedbackSchema);
 export const Order = mongoose.models.Order || mongoose.model('Order', orderSchema);

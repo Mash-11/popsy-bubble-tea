@@ -408,3 +408,24 @@ body:not(.is-loading) .nav { animation: navIn 1s var(--ease) .6s both; }
   .motion__item { font-size: .75rem; gap: .5rem; }
   .motion__item small { font-size: .7rem; white-space: nowrap; }
 }
+
+/* ── hero on brand yellow, like the Ahyensode renders ── */
+.hero { background: radial-gradient(110% 80% at 50% 45%, #ffd54f 0%, #f7b928 55%, #e9a21a 100%); color: var(--dark); }
+.hero__line { color: var(--dark); }
+.hero__line--yellow { color: var(--red); }
+.hero__line--outline { color: var(--cream); }
+.hero__flavor span { opacity: .65; }
+.hero__flavor strong { color: var(--dark); }
+.hero__scroll i { background: linear-gradient(var(--dark), transparent); }
+.hero .btn--yellow { --bg: var(--dark); --fg: var(--cream); }
+.hero .btn--ghost { --fg: var(--dark); }
+.nav { color: var(--dark); }
+.nav .nav__icon { background: rgba(34,17,11,.08); }
+.nav .jingle { border-color: rgba(34,17,11,.3); }
+.nav .nav__cart { background: var(--dark); color: var(--yellow); }
+.nav.is-scrolled { color: var(--cream); }
+.nav.is-scrolled .nav__icon { background: rgba(255,246,229,.1); }
+.nav.is-scrolled .jingle { border-color: rgba(255,246,229,.3); }
+.nav.is-scrolled .nav__cart { background: var(--yellow); color: var(--dark); }
+.acct .nav { color: var(--cream); }
+.marquee { background: var(--dark); color: var(--yellow); }

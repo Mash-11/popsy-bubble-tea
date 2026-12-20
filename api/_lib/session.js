@@ -28,7 +28,8 @@ export async function currentUser(req, { select } = {}) {
     const { sub } = jwt.verify(token, secret());
     const q = User.findById(sub);
     if (select) q.select(select);
-    return await q;
+    const user = await q;
+    return user && !user.disabled ? user : null;
   } catch {
     return null;
   }
@@ -40,7 +41,11 @@ export async function requireUser(req, opts) {
   return user;
 }
 
+// Admins: anyone in ADMIN_EMAILS (the owners, can't be removed from the dashboard)
+// plus users promoted to role "admin" from the dashboard.
+export function ownerEmails() {
+  return String(process.env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+}
 export function isAdmin(user) {
-  const list = String(process.env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-  return Boolean(user && list.includes(user.email));
+  return Boolean(user && !user.disabled && (ownerEmails().includes(user.email) || user.role === 'admin'));
 }

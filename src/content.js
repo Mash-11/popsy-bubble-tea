@@ -13,7 +13,8 @@ export const BRAND = {
   phoneDisplay: '0272 542 156',
   email: import.meta.env.VITE_CONTACT_EMAIL || '', // shown in the footer once set
   location: 'Lienda Ville, Afrifa Junction, Ayeduase (KNUST), Kumasi',
-  mapUrl: 'https://maps.google.com/?q=MCGW%2B4P6+Kumasi',
+  mapUrl: 'https://www.google.com/maps/search/?api=1&query=6.675288,-1.553234',
+  coords: { lat: 6.675288, lng: -1.553234 }, // plus code 6CRWMCGW+4P6 (Afrifa Junction bus stop)
   hours: 'Open every day · 11am to 5am',
   logo: '/assets/img/logo.svg',
   socials: {
@@ -30,6 +31,7 @@ export const JINGLE_SRC = '/assets/audio/jingle.mp3';
 // The motion-graphic menu (by Ahyensode). Save the IG video as an mp4 here.
 // Until it exists, an animated menu built from the real flavour list plays instead.
 export const MOTION_MENU_VIDEO = '/assets/video/motion-menu.mp4';
+export const MOTION_MENU_POSTER = '/assets/img/motion-poster.jpg';
 
 // Face of the brand.
 export const AMBASSADOR = {

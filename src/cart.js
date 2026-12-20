@@ -170,12 +170,15 @@ async function verifyPayment(reference) {
 function clearCart() { cart = []; save(); render(); }
 
 const doneSheet = overlay($('#doneSheet'));
+let lastPhone = '';
 function showDone(title, text, ref) {
   drawer.close();
   $('#doneTitle').textContent = title;
   $('#doneText').textContent = text;
   $('#doneRef').textContent = ref || '';
   $('.done__ref').hidden = !ref;
+  $('#doneTrack').hidden = !ref;
+  $('#doneTrack').onclick = () => { doneSheet.close(); import('./site.js').then((m) => m.openTrack(ref, lastPhone)); };
   doneSheet.open();
   window.dispatchEvent(new CustomEvent('popsy:done'));
 }
@@ -193,6 +196,7 @@ async function submit() {
 
   // Open the WhatsApp tab synchronously so pop-up blockers allow it.
   const waWin = data.method === 'delivery' ? window.open('', '_blank') : null;
+  lastPhone = data.phone;
 
   try {
     const res = await api('/api/orders', {

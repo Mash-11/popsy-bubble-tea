@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import { db } from './_lib/db.js';
 import { Order } from './_lib/models.js';
-import { handler, send, readJson, HttpError, rateLimit, clientIp, isEmail, clean, configError } from './_lib/http.js';
+import { handler, send, readJson, query, HttpError, rateLimit, clientIp, isEmail, clean, configError } from './_lib/http.js';
 import { currentUser, requireUser } from './_lib/session.js';
 import { checkTurnstile } from './_lib/turnstile.js';
 import { notifyOrder, whatsappNumber, whatsappOrderText } from './_lib/notify.js';
@@ -11,7 +11,24 @@ import { priceOrder } from '../shared/store.js';
 
 const newRef = () => `POP-${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
 
+const digits = (p) => String(p || '').replace(/\D/g, '').slice(-9);
+
 export default handler({
+  // Public order tracking: needs the order reference and the phone used on the order.
+  async 'GET track'(req, res) {
+    const q = query(req);
+    const ref = String(q.get('ref') || '').trim().toUpperCase();
+    const phone = digits(q.get('phone'));
+    if (!/^POP-[A-Z0-9]+$/.test(ref) || phone.length < 9) throw new HttpError(400, 'Enter your order number and phone number.');
+    await db();
+    await rateLimit(`track:${clientIp(req)}`, 30, 600);
+    const o = await Order.findOne({ ref }).lean();
+    if (!o || digits(o.customer?.phone) !== phone) throw new HttpError(404, "We couldn't find that order. Check the number and phone.");
+    send(res, 200, {
+      order: { ref: o.ref, status: o.status, method: o.method, total: o.total, zone: o.zone?.name, lines: o.lines.map((l) => ({ qty: l.qty, name: l.name, sizeLabel: l.sizeLabel })), createdAt: o.createdAt, updatedAt: o.updatedAt },
+    });
+  },
+
   async GET(req, res) {
     await db();
     const user = await requireUser(req);
