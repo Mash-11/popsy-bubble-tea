@@ -64,11 +64,24 @@ export const MAX_QTY_PER_LINE = 20;
 const round2 = (n) => Math.round(n * 100) / 100;
 
 /**
+ * Discount a promo gives on a drinks subtotal (delivery is never discounted).
+ * promo: { type: 'percent' | 'fixed', value, maxDiscount?, minSubtotal? }
+ */
+export function promoDiscount(promo, subtotal) {
+  if (!promo) return 0;
+  if (promo.minSubtotal && subtotal < promo.minSubtotal) return 0;
+  let d = promo.type === 'percent' ? (subtotal * promo.value) / 100 : promo.value;
+  if (promo.type === 'percent' && promo.maxDiscount) d = Math.min(d, promo.maxDiscount);
+  return round2(Math.max(0, Math.min(d, subtotal)));
+}
+
+/**
  * Price an order from raw client input. Throws on anything invalid.
  * items: [{ id, size, qty }]
  * method: 'paystack' | 'delivery' (pay on delivery via WhatsApp)
+ * promo: a validated promo (server) or the preview the server returned (browser)
  */
-export function priceOrder({ items, zoneId, method }) {
+export function priceOrder({ items, zoneId, method, promo }) {
   if (!Array.isArray(items) || items.length === 0) throw new Error('Your cart is empty.');
   if (items.length > 30) throw new Error('Too many items in one order.');
 
@@ -95,7 +108,8 @@ export function priceOrder({ items, zoneId, method }) {
 
   const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
   const deliveryFee = zone.fee;
-  const base = subtotal + deliveryFee;
+  const discount = promoDiscount(promo, subtotal);
+  const base = round2(subtotal - discount + deliveryFee);
 
   // Gross-up so that after Paystack takes 1.95% Popsy still gets `base` in full.
   // base / (1 - rate) — not base * (1 + rate), which would leave Popsy slightly short.
@@ -106,5 +120,5 @@ export function priceOrder({ items, zoneId, method }) {
   }
 
   const total = round2(base + processingFee);
-  return { lines, zone, subtotal, deliveryFee, processingFee, total, currency: CURRENCY };
+  return { lines, zone, subtotal, discount, promoCode: discount ? promo.code : undefined, deliveryFee, processingFee, total, currency: CURRENCY };
 }

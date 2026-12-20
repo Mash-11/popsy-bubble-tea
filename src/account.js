@@ -156,6 +156,12 @@ async function finishGoogle() {
 
 // ───────── profile
 function loggedIn(user) {
+  const next = sessionStorage.getItem('popsy-next');
+  if (next) {
+    sessionStorage.removeItem('popsy-next');
+    location.replace(next);
+    return;
+  }
   me = user;
   renderProfile();
   show('profile');
@@ -296,6 +302,11 @@ function initProfile() {
 }
 
 // ───────── boot
+{
+  // ?next=/popsy-dashboard sends people back after they sign in (kept across the Google redirect).
+  const next = new URLSearchParams(location.search).get('next');
+  if (next && /^\/[\w-]*$/.test(next)) sessionStorage.setItem('popsy-next', next);
+}
 initAuth();
 initProfile();
 show('loading');

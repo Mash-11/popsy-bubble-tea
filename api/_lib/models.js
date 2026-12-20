@@ -76,6 +76,9 @@ const orderSchema = new Schema({
   subtotal: Number,
   deliveryFee: Number,
   processingFee: Number,
+  discount: { type: Number, default: 0 },
+  promoCode: { type: String, index: true, sparse: true },
+  promoCounted: { type: Boolean, default: false },
   total: Number,
   currency: { type: String, default: 'GHS' },
   customer: {
@@ -102,8 +105,26 @@ const feedbackSchema = new Schema({
   ip: String,
 }, { timestamps: true });
 
+// Promo codes created from the dashboard.
+const promoSchema = new Schema({
+  code: { type: String, required: true, unique: true, uppercase: true, trim: true },
+  description: { type: String, maxlength: 140 },
+  type: { type: String, enum: ['percent', 'fixed'], required: true },
+  value: { type: Number, required: true, min: 0 },
+  maxDiscount: { type: Number, min: 0 }, // cap for percent codes (GHS)
+  minSubtotal: { type: Number, min: 0, default: 0 },
+  maxUses: { type: Number, min: 1 }, // total redemptions allowed (empty = unlimited)
+  perCustomer: { type: Number, min: 1, default: 1 }, // per phone number
+  usedCount: { type: Number, default: 0 },
+  startsAt: Date,
+  expiresAt: Date,
+  active: { type: Boolean, default: true },
+  createdBy: String,
+}, { timestamps: true });
+
 export const User = mongoose.models.User || mongoose.model('User', userSchema);
 export const Otp = mongoose.models.Otp || mongoose.model('Otp', otpSchema);
 export const RateLimit = mongoose.models.RateLimit || mongoose.model('RateLimit', rateSchema);
 export const Feedback = mongoose.models.Feedback || mongoose.model('Feedback', feedbackSchema);
+export const Promo = mongoose.models.Promo || mongoose.model('Promo', promoSchema);
 export const Order = mongoose.models.Order || mongoose.model('Order', orderSchema);

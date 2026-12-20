@@ -50,7 +50,7 @@ Email OTP codes and passwords are handled by our own API (Nodemailer + MongoDB, 
 2. Add all env vars above, plus:
    - `JWT_SECRET`: a long random string. Generate one with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
    - `APP_URL`: `https://YOUR-APP.vercel.app`
-   - `ADMIN_EMAILS`: your email (comma-separated). These accounts can open `/admin.html` to see orders.
+   - `ADMIN_EMAILS`: your email (comma-separated). These accounts can open `/popsy-dashboard`. Optional: if empty, the Gmail in `SMTP_USER` is the owner.
 3. After the first deploy, put the real Vercel URL back into Supabase, Paystack and Turnstile.
 
 ## 8. WhatsApp

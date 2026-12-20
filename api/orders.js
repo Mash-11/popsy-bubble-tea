@@ -8,6 +8,7 @@ import { currentUser, requireUser } from './_lib/session.js';
 import { checkTurnstile } from './_lib/turnstile.js';
 import { notifyOrder, whatsappNumber, whatsappOrderText } from './_lib/notify.js';
 import { priceOrder } from '../shared/store.js';
+import { findPromo, promoPublic, redeemPromo } from './_lib/promo.js';
 
 const newRef = () => `POP-${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
 
@@ -27,6 +28,16 @@ export default handler({
     send(res, 200, {
       order: { ref: o.ref, status: o.status, method: o.method, total: o.total, zone: o.zone?.name, lines: o.lines.map((l) => ({ qty: l.qty, name: l.name, sizeLabel: l.sizeLabel })), createdAt: o.createdAt, updatedAt: o.updatedAt },
     });
+  },
+
+  // Check a promo code before checkout: /api/orders?action=promo&code=&subtotal=&phone=
+  async 'GET promo'(req, res) {
+    const q = query(req);
+    await db();
+    await rateLimit(`promo:${clientIp(req)}`, 30, 600);
+    const promo = await findPromo(q.get('code'), { subtotal: Number(q.get('subtotal')) || 0, phone: q.get('phone') || undefined });
+    if (!promo) throw new HttpError(400, 'Enter a code.');
+    send(res, 200, { promo: promoPublic(promo) });
   },
 
   async GET(req, res) {
@@ -50,6 +61,12 @@ export default handler({
     } catch (e) {
       throw new HttpError(400, e.message);
     }
+    await db();
+    let promo = null;
+    if (body.promoCode) {
+      promo = await findPromo(body.promoCode, { subtotal: quote.subtotal, phone: body.customer?.phone });
+      quote = priceOrder({ items: body.items, zoneId: body.zoneId, method, promo: promoPublic(promo) });
+    }
 
     const c = body.customer || {};
     const customer = {
@@ -65,7 +82,6 @@ export default handler({
     if (method === 'paystack' && !customer.email) throw new HttpError(400, 'Paystack needs an email for your receipt.');
     if (quote.zone.id !== 'pickup' && customer.address.length < 3) throw new HttpError(400, 'Tell the rider where exactly to come.');
 
-    await db();
     await rateLimit(`order:${ip}`, 15, 3600);
     const user = await currentUser(req);
 
@@ -79,12 +95,18 @@ export default handler({
       subtotal: quote.subtotal,
       deliveryFee: quote.deliveryFee,
       processingFee: quote.processingFee,
+      discount: quote.discount,
+      promoCode: quote.promoCode,
       total: quote.total,
       customer,
       ip,
     });
 
     if (method === 'delivery') {
+      if (order.promoCode && !(await redeemPromo(order))) {
+        // the last use went to someone else a moment ago: honour the price shown, just log it
+        console.warn('promo over limit', order.promoCode, order.ref);
+      }
       await notifyOrder(order._id);
       const whatsappUrl = `https://wa.me/${whatsappNumber()}?text=${encodeURIComponent(whatsappOrderText(order))}`;
       return send(res, 201, { ref: order.ref, total: order.total, whatsappUrl });

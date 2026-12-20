@@ -7,7 +7,7 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         account: resolve(import.meta.dirname, 'account.html'),
-        admin: resolve(import.meta.dirname, 'admin.html'),
+        dashboard: resolve(import.meta.dirname, 'popsy-dashboard.html'),
       },
     },
   },

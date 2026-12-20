@@ -10,8 +10,11 @@
 // PATCH /api/admin?action=users             { id, role?, disabled?, name?, phone? }
 // GET   /api/admin?action=feedback&type=&status=
 // PATCH /api/admin?action=feedback          { id, status?, reply? }
+// GET   /api/admin?action=promos
+// POST  /api/admin?action=promos            create a promo code
+// PATCH /api/admin?action=promos            { id, active?, maxUses?, expiresAt? }
 import { db } from './_lib/db.js';
-import { Order, User, Feedback } from './_lib/models.js';
+import { Order, User, Feedback, Promo } from './_lib/models.js';
 import { handler, send, readJson, query, HttpError, isEmail, clean } from './_lib/http.js';
 import { requireUser, isAdmin, ownerEmails } from './_lib/session.js';
 import { sendMail, layout, esc } from './_lib/mail.js';
@@ -138,11 +141,11 @@ export default handler({
     await requireAdmin(req);
     const orders = await Order.find({ status: { $in: COUNTED } }).sort({ createdAt: -1 }).limit(5000).lean();
     const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = [['Date', 'Ref', 'Status', 'Method', 'Items', 'Zone', 'Subtotal', 'Delivery', 'Paystack fee', 'Total', 'Customer', 'Phone', 'Email', 'Address', 'Notes']];
+    const rows = [['Date', 'Ref', 'Status', 'Method', 'Items', 'Zone', 'Subtotal', 'Promo', 'Discount', 'Delivery', 'Paystack fee', 'Total', 'Customer', 'Phone', 'Email', 'Address', 'Notes']];
     orders.forEach((o) => rows.push([
       new Date(o.createdAt).toISOString(), o.ref, o.status, o.method,
       o.lines.map((l) => `${l.qty}x ${l.name} (${l.sizeLabel})`).join('; '),
-      o.zone?.name, o.subtotal, o.deliveryFee, o.processingFee, o.total,
+      o.zone?.name, o.subtotal, o.promoCode || '', o.discount || 0, o.deliveryFee, o.processingFee, o.total,
       o.customer?.name, o.customer?.phone, o.customer?.email, o.customer?.address, o.customer?.notes,
     ]));
     res.statusCode = 200;
@@ -207,6 +210,57 @@ export default handler({
     if ('phone' in b) user.phone = clean(b.phone, 20);
     await user.save();
     send(res, 200, { user: userRow(user.toObject()) });
+  },
+
+  async 'GET promos'(req, res) {
+    await requireAdmin(req);
+    const promos = await Promo.find({}).sort({ createdAt: -1 }).lean();
+    const totals = await Order.aggregate([
+      { $match: { promoCode: { $in: promos.map((p) => p.code) }, promoCounted: true, status: { $in: COUNTED } } },
+      { $group: { _id: '$promoCode', discount: { $sum: '$discount' }, revenue: { $sum: net } } },
+    ]);
+    const by = Object.fromEntries(totals.map((t) => [t._id, t]));
+    send(res, 200, { promos: promos.map((p) => ({ ...p, id: p._id.toString(), discountGiven: by[p.code]?.discount || 0, revenue: by[p.code]?.revenue || 0 })) });
+  },
+
+  async 'POST promos'(req, res) {
+    const admin = await requireAdmin(req);
+    const b = await readJson(req);
+    const code = String(b.code || '').trim().toUpperCase();
+    if (!/^[A-Z0-9-]{3,24}$/.test(code)) throw new HttpError(400, 'Codes are 3–24 letters, numbers or dashes.');
+    const type = b.type === 'fixed' ? 'fixed' : 'percent';
+    const value = Number(b.value);
+    if (!(value > 0)) throw new HttpError(400, 'Enter the discount amount.');
+    if (type === 'percent' && value > 100) throw new HttpError(400, 'A percentage can’t be more than 100.');
+    const num = (v) => (v === '' || v === null || v === undefined ? undefined : Number(v));
+    const maxUses = num(b.maxUses);
+    const perCustomer = num(b.perCustomer) ?? 1;
+    const maxDiscount = num(b.maxDiscount);
+    const minSubtotal = num(b.minSubtotal) ?? 0;
+    if ([maxUses, perCustomer, maxDiscount, minSubtotal].some((v) => v !== undefined && (!Number.isFinite(v) || v < 0))) throw new HttpError(400, 'Limits must be positive numbers.');
+    if (maxUses !== undefined && maxUses < 1) throw new HttpError(400, 'Total uses must be at least 1.');
+    const expiresAt = b.expiresAt ? new Date(b.expiresAt) : undefined;
+    const startsAt = b.startsAt ? new Date(b.startsAt) : undefined;
+    if ((expiresAt && Number.isNaN(+expiresAt)) || (startsAt && Number.isNaN(+startsAt))) throw new HttpError(400, 'Check the dates.');
+    if (expiresAt && expiresAt < new Date()) throw new HttpError(400, 'The expiry date is in the past.');
+    if (await Promo.exists({ code })) throw new HttpError(409, 'That code already exists.');
+    const promo = await Promo.create({
+      code, type, value, maxUses, perCustomer: Math.max(1, Math.floor(perCustomer)), maxDiscount, minSubtotal,
+      startsAt, expiresAt, description: clean(b.description, 140), createdBy: admin.email,
+    });
+    send(res, 201, { promo: { ...promo.toObject(), id: promo._id.toString() } });
+  },
+
+  async 'PATCH promos'(req, res) {
+    await requireAdmin(req);
+    const b = await readJson(req);
+    const p = await Promo.findById(b.id);
+    if (!p) throw new HttpError(404, 'Promo not found.');
+    if ('active' in b) p.active = Boolean(b.active);
+    if ('maxUses' in b) p.maxUses = b.maxUses ? Math.max(p.usedCount, Number(b.maxUses)) : undefined;
+    if ('expiresAt' in b) p.expiresAt = b.expiresAt ? new Date(b.expiresAt) : undefined;
+    await p.save();
+    send(res, 200, { promo: { ...p.toObject(), id: p._id.toString() } });
   },
 
   async 'GET feedback'(req, res) {

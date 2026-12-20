@@ -55,11 +55,13 @@ export function otpEmail(code) {
 
 export function orderTable(order) {
   const rows = order.lines.map((l) => `<tr><td style="padding:6px 0">${l.qty}× ${esc(l.name)} <span style="color:#7a6a60">(${esc(l.sizeLabel)})</span></td><td align="right">${cedi(l.lineTotal)}</td></tr>`).join('');
+  const disc = order.discount ? `<tr><td style="padding:4px 0;color:#1a7f37">Promo ${esc(order.promoCode)}</td><td align="right" style="color:#1a7f37">−${cedi(order.discount)}</td></tr>` : '';
   const fee = order.processingFee ? `<tr><td style="padding:4px 0;color:#7a6a60">Paystack fee</td><td align="right">${cedi(order.processingFee)}</td></tr>` : '';
   return `<table width="100%" cellpadding="0" cellspacing="0" style="font-size:15px">${rows}
     <tr><td colspan="2" style="border-top:1px dashed #ddd;padding-top:6px"></td></tr>
     <tr><td style="padding:4px 0;color:#7a6a60">Subtotal</td><td align="right">${cedi(order.subtotal)}</td></tr>
     <tr><td style="padding:4px 0;color:#7a6a60">Delivery (${esc(order.zone?.name)})</td><td align="right">${cedi(order.deliveryFee)}</td></tr>
+    ${disc}
     ${fee}
     <tr><td style="padding:8px 0;font-weight:900">Total</td><td align="right" style="font-weight:900">${cedi(order.total)}</td></tr>
   </table>`;

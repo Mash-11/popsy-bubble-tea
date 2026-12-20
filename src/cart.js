@@ -6,6 +6,7 @@ import { $, $$, cedi, esc, toast, overlay, api, turnstile } from './ui.js';
 const KEY = 'popsy-cart-v1';
 let cart = load();
 let me = null; // logged-in user, if any
+let promo = null; // promo the server confirmed { code, type, value, maxDiscount, minSubtotal }
 
 function load() {
   try {
@@ -94,12 +95,19 @@ function render() {
   const zoneId = form.elements.zone.value;
   const showZone = step === 'checkout' && zoneId;
   const method = currentMethod();
-  let sub = 0, del = 0, fee = 0, total = 0;
+  let sub = 0, del = 0, fee = 0, total = 0, disc = 0;
   if (cart.length) {
     try {
-      const q = priceOrder({ items: cart, zoneId: showZone ? zoneId : 'pickup', method: step === 'checkout' ? method : 'delivery' });
-      sub = q.subtotal; del = showZone ? q.deliveryFee : 0; fee = q.processingFee; total = q.total;
+      const q = priceOrder({ items: cart, zoneId: showZone ? zoneId : 'pickup', method: step === 'checkout' ? method : 'delivery', promo: step === 'checkout' ? promo : null });
+      sub = q.subtotal; del = showZone ? q.deliveryFee : 0; fee = q.processingFee; total = q.total; disc = q.discount;
     } catch { /* ignore */ }
+  }
+  $('.totals__promo').hidden = !disc;
+  $('#tPromo').textContent = `−${cedi(disc)}`;
+  if (promo) $('#tPromoLabel').textContent = `Promo ${promo.code}`;
+  if (promo && step === 'checkout' && !disc && sub) {
+    $('#promoMsg').textContent = `Add GH₵${promo.minSubtotal - sub} more in drinks to use ${promo.code}.`;
+    $('#promoMsg').className = 'promo__msg is-bad';
   }
   $('#tSub').textContent = cedi(sub);
   $('#tDel').textContent = cedi(del);
@@ -141,7 +149,7 @@ function readForm() {
 // ─── WhatsApp message (used as a fallback if the API is unreachable)
 function whatsappText(d, quote, ref) {
   const lines = quote.lines.map((l) => `• ${l.qty}× ${l.name} (${l.sizeLabel}) = ${cedi(l.lineTotal)}`).join('\n');
-  return `Hi Popsy! New order${ref ? ` ${ref}` : ''} 🧋\n\n${lines}\n\nSubtotal: ${cedi(quote.subtotal)}\nDelivery (${quote.zone.name}): ${cedi(quote.deliveryFee)}\nTotal: ${cedi(quote.total)}\nPayment: on delivery\n\nName: ${d.name}\nPhone: ${d.phone}\nLocation: ${d.address || quote.zone.name}${d.notes ? `\nNotes: ${d.notes}` : ''}`;
+  return `Hi Popsy! New order${ref ? ` ${ref}` : ''} 🧋\n\n${lines}\n\nSubtotal: ${cedi(quote.subtotal)}${quote.discount ? `\nPromo ${quote.promoCode}: -${cedi(quote.discount)}` : ''}\nDelivery (${quote.zone.name}): ${cedi(quote.deliveryFee)}\nTotal: ${cedi(quote.total)}\nPayment: on delivery\n\nName: ${d.name}\nPhone: ${d.phone}\nLocation: ${d.address || quote.zone.name}${d.notes ? `\nNotes: ${d.notes}` : ''}`;
 }
 
 // ─── Paystack
@@ -167,7 +175,29 @@ async function verifyPayment(reference) {
   }
 }
 
-function clearCart() { cart = []; save(); render(); }
+function clearCart() { cart = []; promo = null; $('#promoInput').value = ''; $('#promoMsg').textContent = ''; save(); render(); }
+
+async function applyPromo() {
+  const input = $('#promoInput');
+  const msg = $('#promoMsg');
+  const code = input.value.trim().toUpperCase();
+  if (!code) { promo = null; msg.textContent = ''; render(); return; }
+  const sub = priceOrder({ items: cart, zoneId: 'pickup', method: 'delivery' }).subtotal;
+  const btn = $('#promoBtn');
+  btn.disabled = true;
+  try {
+    const res = await api(`/api/orders?action=promo&code=${encodeURIComponent(code)}&subtotal=${sub}&phone=${encodeURIComponent(form.elements.phone.value)}`);
+    promo = res.promo;
+    input.value = promo.code;
+    const what = promo.type === 'percent' ? `${promo.value}% off your drinks${promo.maxDiscount ? ` (up to ${cedi(promo.maxDiscount)})` : ''}` : `${cedi(promo.value)} off your drinks`;
+    msg.textContent = `✓ ${promo.code} applied: ${what}`;
+    msg.className = 'promo__msg is-good';
+  } catch (x) {
+    promo = null;
+    msg.textContent = x.message;
+    msg.className = 'promo__msg is-bad';
+  } finally { btn.disabled = false; render(); msg.scrollIntoView({ block: 'nearest' }); }
+}
 
 const doneSheet = overlay($('#doneSheet'));
 let lastPhone = '';
@@ -201,7 +231,7 @@ async function submit() {
   try {
     const res = await api('/api/orders', {
       method: 'POST',
-      body: { items: cart, customer: data, zoneId: data.zone, method: data.method, turnstileToken: ts.token() },
+      body: { items: cart, customer: data, zoneId: data.zone, method: data.method, promoCode: promo?.code, turnstileToken: ts.token() },
     });
 
     if (data.method === 'delivery') {
@@ -225,7 +255,7 @@ async function submit() {
   } catch (err) {
     if (data.method === 'delivery' && (!err.status || err.status >= 500 || err.status === 404)) {
       // Backend not reachable (e.g. static preview): still let them order on WhatsApp.
-      const quote = priceOrder({ items: cart, zoneId: data.zone, method: 'delivery' });
+      const quote = priceOrder({ items: cart, zoneId: data.zone, method: 'delivery', promo });
       const url = `https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent(whatsappText(data, quote))}`;
       if (waWin) waWin.location.href = url; else window.open(url, '_blank');
       clearCart();
@@ -268,6 +298,8 @@ export function initCart() {
     } else submit();
   });
   $('#backToCart').addEventListener('click', () => showStep('cart'));
+  $('#promoBtn').addEventListener('click', applyPromo);
+  $('#promoInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyPromo(); } });
   form.addEventListener('input', render);
   form.addEventListener('change', render);
   form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });

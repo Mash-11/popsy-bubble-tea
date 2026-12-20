@@ -5,6 +5,7 @@ import { db } from './_lib/db.js';
 import { Order } from './_lib/models.js';
 import { handler, send, readRaw, query, HttpError, configError } from './_lib/http.js';
 import { notifyOrder } from './_lib/notify.js';
+import { redeemPromo } from './_lib/promo.js';
 
 function secret() {
   const s = process.env.PAYSTACK_SECRET_KEY;
@@ -27,7 +28,10 @@ async function settle(tx) {
     { $set: { status: 'paid', 'paystack.channel': tx.channel, 'paystack.paidAt': tx.paid_at ? new Date(tx.paid_at) : new Date(), 'paystack.amountPaid': tx.amount / 100 } },
     { returnDocument: 'after' },
   );
-  if (updated) await notifyOrder(updated._id);
+  if (updated) {
+    await redeemPromo(updated).catch((e) => console.error('promo redeem failed', e));
+    await notifyOrder(updated._id);
+  }
   return updated || order;
 }
 

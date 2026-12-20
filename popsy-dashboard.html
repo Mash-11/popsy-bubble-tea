@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Popsy Dashboard</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#22110b" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800;900&family=Space+Grotesk:wght@400;500;700&family=Poppins:wght@500;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+  <link rel="stylesheet" href="/src/account.css" />
+  <link rel="stylesheet" href="/src/dashboard.css" />
+</head>
+<body class="acct dash">
+  <header class="dnav">
+    <a href="/" class="dnav__logo" aria-label="Back to the Popsy site"><img src="/assets/img/logo.svg" alt="" /><span>popsy<b>dashboard</b></span></a>
+    <nav class="dnav__tabs" role="tablist" aria-label="Dashboard sections" hidden>
+      <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+      <button role="tab" data-tab="orders" aria-selected="false">Orders <i id="badgeOrders" hidden></i></button>
+      <button role="tab" data-tab="customers" aria-selected="false">Customers</button>
+      <button role="tab" data-tab="feedback" aria-selected="false">Reviews <i id="badgeFeedback" hidden></i></button>
+      <button role="tab" data-tab="promos" aria-selected="false">Promos</button>
+    </nav>
+    <div class="dnav__me" id="me" hidden>
+      <span id="meName"></span>
+      <button type="button" class="btn btn--ghost btn--sm" id="logout">Sign out</button>
+    </div>
+  </header>
+
+  <main class="dash__main">
+    <p class="acct__loading" id="loading">Loading…</p>
+
+    <!-- not signed in / not an admin -->
+    <section class="gate" id="gate" hidden>
+      <div class="gate__card">
+        <img src="/assets/img/logo.svg" alt="" width="84" height="84" />
+        <h1>Staff only</h1>
+        <p id="gateText">Sign in with your Popsy staff email to open the dashboard.</p>
+        <a class="btn btn--yellow" id="gateBtn" href="/account.html?next=/popsy-dashboard">Sign in</a>
+      </div>
+    </section>
+
+    <!-- OVERVIEW -->
+    <section class="tab" id="tab-overview" hidden>
+      <div class="dhead">
+        <div><p class="eyebrow">Akwaaba back<span id="hello"></span></p><h1>How Popsy is doing</h1></div>
+        <div class="range" role="group" aria-label="Date range">
+          <button data-days="1">Today</button><button data-days="7">7 days</button><button data-days="30" aria-pressed="true">30 days</button><button data-days="90">90 days</button>
+        </div>
+      </div>
+
+      <div class="live" id="live" aria-label="Orders right now"></div>
+      <div class="kpis" id="kpis"></div>
+
+      <div class="grid2">
+        <article class="dcard card--wide">
+          <header class="dcard__head"><h2>Money in</h2><div class="seg-sm" role="group" aria-label="Chart measure"><button data-measure="revenue" aria-pressed="true">Revenue</button><button data-measure="orders">Orders</button><button data-measure="signups">Signups</button></div></header>
+          <div class="chart" id="chartDaily"></div>
+        </article>
+
+        <article class="dcard">
+          <header class="dcard__head"><h2>Top flavours</h2><div class="seg-sm" role="group" aria-label="Flavour period"><button data-fl="week" aria-pressed="true">Week</button><button data-fl="month">Month</button><button data-fl="range">Range</button></div></header>
+          <div class="hbars" id="flavours"></div>
+        </article>
+
+        <article class="dcard">
+          <header class="dcard__head"><h2>Where orders come from</h2></header>
+          <div class="hbars" id="zones"></div>
+        </article>
+
+        <article class="dcard">
+          <header class="dcard__head"><h2>Busiest hours</h2><small>Orders by hour, Kumasi time</small></header>
+          <div class="chart chart--hours" id="chartHours"></div>
+        </article>
+
+        <article class="dcard">
+          <header class="dcard__head"><h2>Sizes &amp; payment</h2></header>
+          <div class="splits" id="splits"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ORDERS -->
+    <section class="tab" id="tab-orders" hidden>
+      <div class="dhead">
+        <div><p class="eyebrow">Live queue</p><h1>Orders</h1></div>
+        <div class="dhead__tools">
+          <label class="auto"><input type="checkbox" id="autoRefresh" checked /> Auto refresh</label>
+          <a class="btn btn--ghost btn--sm" href="/api/admin?action=export" download>Export CSV</a>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="adm__filters" id="filters"></div>
+        <input type="search" class="search" id="orderSearch" placeholder="Search ref, name or phone" />
+      </div>
+      <div class="adm__list" id="orders"></div>
+      <p class="empty" id="ordersEmpty" hidden>No orders here yet.</p>
+    </section>
+
+    <!-- CUSTOMERS -->
+    <section class="tab" id="tab-customers" hidden>
+      <div class="dhead">
+        <div><p class="eyebrow">People</p><h1>Customers</h1></div>
+        <button type="button" class="btn btn--yellow btn--sm" id="newUserBtn">+ Add account</button>
+      </div>
+      <form class="dcard form-inline" id="userForm" hidden novalidate>
+        <h2>New account</h2>
+        <label>Email<input name="email" type="email" required placeholder="name@example.com" /></label>
+        <label>Name<input name="name" placeholder="Full name" /></label>
+        <label>Phone<input name="phone" inputmode="tel" placeholder="024 000 0000" /></label>
+        <label>Role<select name="role"><option value="customer">Customer</option><option value="admin">Staff (dashboard access)</option></select></label>
+        <label class="check"><input type="checkbox" name="notify" checked /> Email them a sign-in link</label>
+        <p class="form-error" id="userError" role="alert"></p>
+        <div class="form-inline__btns"><button class="btn btn--yellow btn--sm">Create account</button><button type="button" class="btn btn--ghost btn--sm" data-cancel>Cancel</button></div>
+      </form>
+      <div class="toolbar"><input type="search" class="search" id="userSearch" placeholder="Search name, email or phone" /><span class="count" id="userCount"></span></div>
+      <div class="table-wrap"><table class="table" id="users">
+        <thead><tr><th>Customer</th><th>Phone</th><th>Role</th><th class="num">Orders</th><th class="num">Spent</th><th>Joined</th><th><span class="sr">Actions</span></th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </section>
+
+    <!-- FEEDBACK -->
+    <section class="tab" id="tab-feedback" hidden>
+      <div class="dhead">
+        <div><p class="eyebrow">What people say</p><h1>Reviews &amp; complaints</h1></div>
+      </div>
+      <div class="toolbar">
+        <div class="adm__filters" id="fbType">
+          <button data-type="" aria-pressed="true">All</button><button data-type="review">Reviews</button><button data-type="complaint">Complaints</button><button data-type="report">Reports</button><button data-type="suggestion">Ideas</button>
+        </div>
+        <select class="search" id="fbStatus" aria-label="Status"><option value="">Any status</option><option value="new">New</option><option value="approved">On the site</option><option value="hidden">Hidden</option><option value="resolved">Resolved</option></select>
+      </div>
+      <p class="fine">Reviews only show on the website after you approve them.</p>
+      <div class="fb-list" id="feedback"></div>
+      <p class="empty" id="fbEmpty" hidden>Nothing here yet.</p>
+    </section>
+
+    <!-- PROMOS -->
+    <section class="tab" id="tab-promos" hidden>
+      <div class="dhead">
+        <div><p class="eyebrow">Deals</p><h1>Promo codes</h1></div>
+        <button type="button" class="btn btn--yellow btn--sm" id="newPromoBtn">+ New code</button>
+      </div>
+      <form class="dcard form-inline form-inline--promo" id="promoForm" hidden novalidate>
+        <h2>New promo code</h2>
+        <label>Code<input name="code" required maxlength="24" placeholder="SIPFIRST" autocapitalize="characters" /></label>
+        <label>Note (staff only)<input name="description" maxlength="140" placeholder="Freshers week" /></label>
+        <label>Discount type<select name="type"><option value="percent">% off drinks</option><option value="fixed">GH₵ off drinks</option></select></label>
+        <label>Amount<input name="value" type="number" min="1" step="1" required placeholder="20" /></label>
+        <label data-only="percent">Max discount (GH₵)<input name="maxDiscount" type="number" min="1" step="1" placeholder="No cap" /></label>
+        <label>Min drinks spend (GH₵)<input name="minSubtotal" type="number" min="0" step="1" placeholder="0" /></label>
+        <label>Total uses<input name="maxUses" type="number" min="1" step="1" placeholder="Unlimited" /></label>
+        <label>Uses per customer<input name="perCustomer" type="number" min="1" step="1" value="1" /></label>
+        <label>Starts<input name="startsAt" type="datetime-local" /></label>
+        <label>Expires<input name="expiresAt" type="datetime-local" /></label>
+        <p class="fine form-inline__full">Discounts apply to drinks only, never delivery. A customer is matched by phone number, so one person can't reuse a code past its limit.</p>
+        <p class="form-error form-inline__full" id="promoError" role="alert"></p>
+        <div class="form-inline__btns"><button class="btn btn--yellow btn--sm">Create code</button><button type="button" class="btn btn--ghost btn--sm" data-cancel>Cancel</button></div>
+      </form>
+      <div class="promo-list" id="promos"></div>
+      <p class="empty" id="promosEmpty" hidden>No promo codes yet. Create one and share it on TikTok or Snapchat.</p>
+    </section>
+  </main>
+
+  <div class="tip" id="tip" role="status" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/src/dashboard.js"></script>
+</body>
+</html>

@@ -28,12 +28,12 @@ Import the repo in Vercel (preset **Vite**) and add the env vars from `.env.exam
 | 3D can | `src/can3d.js` |
 | Cart, checkout, Paystack popup, WhatsApp orders | `src/cart.js` |
 | Account page (Google, email code, password, profile, uploads) | `account.html`, `src/account.js` |
-| Orders dashboard (emails in `ADMIN_EMAILS`) | `admin.html`, `src/admin.js` |
+| Staff dashboard at `/popsy-dashboard` (stats, orders, customers, reviews, promo codes) | `popsy-dashboard.html`, `src/dashboard.js` |
 | API | `api/auth.js`, `api/orders.js`, `api/paystack.js`, `api/profile.js`, `api/admin.js` |
 
 ## How orders reach Popsy
 
-- **Pay now (Paystack):** the order is saved as `pending_payment`, the customer pays in the Paystack popup (card or MoMo), and the payment is confirmed server-side (verify call + signed webhook, amount checked). Then Popsy gets an email alert, the customer gets a receipt, and the order shows on `/admin.html`.
+- **Pay now (Paystack):** the order is saved as `pending_payment`, the customer pays in the Paystack popup (card or MoMo), and the payment is confirmed server-side (verify call + signed webhook, amount checked). Then Popsy gets an email alert, the customer gets a receipt, and the order shows on `/popsy-dashboard`.
 - **Pay on delivery:** the order is saved, Popsy gets the email alert, and WhatsApp opens with the full order typed out to the shop's number.
 - Optional: set the `WHATSAPP_*` env vars to also push every order to WhatsApp automatically through the Meta WhatsApp Cloud API.
 
@@ -48,3 +48,13 @@ Import the repo in Vercel (preset **Vite**) and add the env vars from `.env.exam
 - **Vibes reel:** `public/assets/video/vibe-1.mp4` … `vibe-4.mp4`.
 
 Precious Cunningham photos by [Philip Artman Media](https://www.tiktok.com/@philip.artman.media).
+
+## Staff dashboard (`/popsy-dashboard`)
+
+Sign in on `/account.html` with a staff email, then open `/popsy-dashboard`. Owners are the emails in `ADMIN_EMAILS`; if that is empty, the shop mailbox (`SMTP_USER` / `ORDER_NOTIFY_EMAIL`) is the owner. Owners can make other accounts staff.
+
+- **Overview:** revenue vs the previous period, orders, average order, customers and repeat customers, signups, rating, open complaints, revenue/orders/signups per day, top flavours (week, month, range), orders by delivery area, busiest hours, sizes and payment split.
+- **Orders:** live queue with status changes, search, new-order chime and CSV export.
+- **Customers:** search, create accounts (customer or staff, optional welcome email), make staff, disable.
+- **Reviews & complaints:** reviews appear on the site only after approval; complaints and reports can be resolved with notes.
+- **Promo codes:** % or GH₵ off drinks (never delivery), optional max discount, minimum spend, total uses, uses per customer (matched by phone), start and end dates, pause/resume. Uses are counted once an order is confirmed (paid, or placed as pay on delivery).

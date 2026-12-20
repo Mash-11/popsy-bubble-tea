@@ -312,6 +312,11 @@
         <label>Delivery location<select name="zone" id="zoneSelect" required></select></label>
         <label>Where exactly? (area, street, landmark)<input name="address" autocomplete="street-address" placeholder="Near the Shell, blue gate, 2nd house" /></label>
         <label>Extra notes<textarea name="notes" rows="2" placeholder="Less sugar, no ice, call when close…"></textarea></label>
+        <div class="promo">
+          <label for="promoInput">Promo code</label>
+          <div class="promo__row"><input class="promo__input" id="promoInput" autocomplete="off" autocapitalize="characters" placeholder="Got a code?" /><button type="button" class="btn btn--sm promo__btn" id="promoBtn">Apply</button></div>
+          <p class="promo__msg" id="promoMsg" role="status"></p>
+        </div>
         <fieldset class="paymethod">
           <legend>How do you want to pay?</legend>
           <label class="paymethod__opt"><input type="radio" name="method" value="paystack" checked /><span><b>Pay now</b><small>Card or MoMo via Paystack</small></span></label>
@@ -324,6 +329,7 @@
       <div class="drawer__foot">
         <dl class="totals" id="totals">
           <div><dt>Subtotal</dt><dd id="tSub">GH₵0</dd></div>
+          <div class="totals__promo" hidden><dt id="tPromoLabel">Promo</dt><dd id="tPromo">−GH₵0</dd></div>
           <div class="totals__del" hidden><dt>Delivery</dt><dd id="tDel">GH₵0</dd></div>
           <div class="totals__fee" hidden><dt>Paystack fee (1.95%)</dt><dd id="tFee">GH₵0</dd></div>
           <div class="totals__grand"><dt>Total</dt><dd id="tTotal">GH₵0</dd></div>

@@ -14,6 +14,7 @@ export function whatsappOrderText(order) {
     `Hi Popsy! New order ${order.ref} 🧋`, '', lines, '',
     `Subtotal: ${cedi(order.subtotal)}`,
     `Delivery (${order.zone.name}): ${cedi(order.deliveryFee)}`,
+    order.discount ? `Promo ${order.promoCode}: -${cedi(order.discount)}` : null,
     order.processingFee ? `Paystack fee: ${cedi(order.processingFee)}` : null,
     `Total: ${cedi(order.total)}`,
     `Payment: ${order.method === 'paystack' ? 'PAID online' : 'on delivery'}`, '',
@@ -53,7 +54,7 @@ export async function notifyOrder(orderId) {
         ${orderTable(order)}
         <h3 style="margin:22px 0 8px;font-size:16px">Deliver to</h3>
         <p style="margin:0;line-height:1.6">${esc(c.name)}<br/>📞 <a href="tel:${esc(c.phone)}">${esc(c.phone)}</a><br/>📍 ${esc(order.zone?.name)}${c.address ? ` · ${esc(c.address)}` : ''}${c.notes ? `<br/>📝 ${esc(c.notes)}` : ''}</p>
-        ${app ? `<p style="margin:22px 0 0"><a href="${esc(app)}/admin.html" style="background:#22110b;color:#fff6e5;padding:12px 18px;border-radius:999px;text-decoration:none;font-weight:700">Open orders dashboard</a></p>` : ''}`),
+        ${app ? `<p style="margin:22px 0 0"><a href="${esc(app)}/popsy-dashboard" style="background:#22110b;color:#fff6e5;padding:12px 18px;border-radius:999px;text-decoration:none;font-weight:700">Open the Popsy dashboard</a></p>` : ''}`),
       text: whatsappOrderText(order),
     }));
   }

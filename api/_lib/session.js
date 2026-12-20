@@ -44,7 +44,9 @@ export async function requireUser(req, opts) {
 // Admins: anyone in ADMIN_EMAILS (the owners, can't be removed from the dashboard)
 // plus users promoted to role "admin" from the dashboard.
 export function ownerEmails() {
-  return String(process.env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+  // Falls back to the shop's own mailbox so the owner is admin even before ADMIN_EMAILS is set.
+  const list = process.env.ADMIN_EMAILS || [process.env.SMTP_USER, process.env.ORDER_NOTIFY_EMAIL].filter(Boolean).join(',');
+  return String(list).split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 }
 export function isAdmin(user) {
   return Boolean(user && !user.disabled && (ownerEmails().includes(user.email) || user.role === 'admin'));
