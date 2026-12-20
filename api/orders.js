@@ -1,0 +1,114 @@
+// POST /api/orders           create an order (Paystack or pay on delivery)
+// GET  /api/orders           the logged-in user's orders
+import crypto from 'node:crypto';
+import { db } from './_lib/db.js';
+import { Order } from './_lib/models.js';
+import { handler, send, readJson, HttpError, rateLimit, clientIp, isEmail, clean, configError } from './_lib/http.js';
+import { currentUser, requireUser } from './_lib/session.js';
+import { checkTurnstile } from './_lib/turnstile.js';
+import { notifyOrder, whatsappNumber, whatsappOrderText } from './_lib/notify.js';
+import { priceOrder } from '../shared/store.js';
+
+const newRef = () => `POP-${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+
+export default handler({
+  async GET(req, res) {
+    await db();
+    const user = await requireUser(req);
+    const orders = await Order.find({ user: user._id }).sort({ createdAt: -1 }).limit(50).lean();
+    send(res, 200, {
+      orders: orders.map((o) => ({ ref: o.ref, status: o.status, method: o.method, total: o.total, lines: o.lines, zone: o.zone?.name, createdAt: o.createdAt })),
+    });
+  },
+
+  async POST(req, res) {
+    const body = await readJson(req);
+    const ip = clientIp(req);
+    await checkTurnstile(body.turnstileToken, ip);
+
+    const method = body.method === 'paystack' ? 'paystack' : 'delivery';
+    let quote;
+    try {
+      quote = priceOrder({ items: body.items, zoneId: body.zoneId, method });
+    } catch (e) {
+      throw new HttpError(400, e.message);
+    }
+
+    const c = body.customer || {};
+    const customer = {
+      name: clean(c.name, 80),
+      phone: clean(c.phone, 20),
+      email: clean(c.email, 254).toLowerCase(),
+      address: clean(c.address, 200),
+      notes: clean(c.notes, 400),
+    };
+    if (customer.name.length < 2) throw new HttpError(400, 'Add your name.');
+    if (!/^\+?[0-9\s-]{9,15}$/.test(customer.phone)) throw new HttpError(400, 'Add a valid phone number.');
+    if (customer.email && !isEmail(customer.email)) throw new HttpError(400, 'That email looks off.');
+    if (method === 'paystack' && !customer.email) throw new HttpError(400, 'Paystack needs an email for your receipt.');
+    if (quote.zone.id !== 'pickup' && customer.address.length < 3) throw new HttpError(400, 'Tell the rider where exactly to come.');
+
+    await db();
+    await rateLimit(`order:${ip}`, 15, 3600);
+    const user = await currentUser(req);
+
+    const order = await Order.create({
+      ref: newRef(),
+      user: user?._id,
+      method,
+      status: method === 'paystack' ? 'pending_payment' : 'pay_on_delivery',
+      lines: quote.lines,
+      zone: { id: quote.zone.id, name: quote.zone.name, fee: quote.zone.fee },
+      subtotal: quote.subtotal,
+      deliveryFee: quote.deliveryFee,
+      processingFee: quote.processingFee,
+      total: quote.total,
+      customer,
+      ip,
+    });
+
+    if (method === 'delivery') {
+      await notifyOrder(order._id);
+      const whatsappUrl = `https://wa.me/${whatsappNumber()}?text=${encodeURIComponent(whatsappOrderText(order))}`;
+      return send(res, 201, { ref: order.ref, total: order.total, whatsappUrl });
+    }
+
+    const secret = process.env.PAYSTACK_SECRET_KEY;
+    if (!secret) throw configError('Online payment (PAYSTACK_SECRET_KEY)');
+    const appUrl = process.env.APP_URL || `https://${req.headers.host}`;
+    const r = await fetch('https://api.paystack.co/transaction/initialize', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: customer.email,
+        amount: Math.round(order.total * 100), // pesewas
+        currency: 'GHS',
+        reference: order.ref,
+        callback_url: `${appUrl}/`,
+        channels: ['card', 'mobile_money', 'bank'],
+        metadata: {
+          order_ref: order.ref,
+          custom_fields: [
+            { display_name: 'Customer', variable_name: 'customer', value: customer.name },
+            { display_name: 'Phone', variable_name: 'phone', value: customer.phone },
+            { display_name: 'Delivery', variable_name: 'zone', value: quote.zone.name },
+          ],
+        },
+      }),
+    }).catch(() => null);
+    const data = r ? await r.json().catch(() => ({})) : {};
+    if (!r?.ok || !data.status) {
+      order.status = 'failed';
+      await order.save();
+      console.error('paystack init failed', data);
+      throw new HttpError(502, 'Could not start payment. Try again or choose pay on delivery.');
+    }
+    order.paystack = { reference: data.data.reference, accessCode: data.data.access_code };
+    await order.save();
+    send(res, 201, {
+      ref: order.ref,
+      total: order.total,
+      paystack: { accessCode: data.data.access_code, authorizationUrl: data.data.authorization_url, reference: data.data.reference },
+    });
+  },
+});

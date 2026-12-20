@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Popsy Bubble Tea">
+  <!-- Vector redraw of the Popsy Bubble Tea logo (from their profile picture). Replace with the official file when the business shares it. -->
+  <circle cx="300" cy="300" r="296" fill="#fff"/>
+  <g fill="none" stroke="#D58BC9" stroke-width="7" stroke-linecap="round">
+    <path d="M182 125 A215 215 0 0 0 88 272"/>
+    <path d="M418 125 A215 215 0 0 1 512 272"/>
+    <path d="M132 487 A215 215 0 0 0 468 487"/>
+  </g>
+  <g fill="none" stroke="#F5A23D" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M296 88 L310 38 L322 41 L309 90"/>
+    <path d="M238 135 Q240 88 300 86 Q360 88 362 135"/>
+    <rect x="226" y="135" width="148" height="20" rx="4"/>
+    <path d="M238 155 L252 245 L348 245 L362 155"/>
+  </g>
+  <g fill="none" stroke="#C792CE" stroke-width="5">
+    <circle cx="286" cy="191" r="13"/><circle cx="307" cy="219" r="11"/><circle cx="276" cy="231" r="10"/>
+  </g>
+  <g font-family="'Arial Rounded MT Bold', 'Nunito', 'Arial', sans-serif" text-anchor="middle">
+    <text x="300" y="308" font-size="78" fill="#B77BC0" letter-spacing="2">POPSY</text>
+    <text x="300" y="402" font-size="98" font-weight="800" fill="#F5A23D">BUBBLE</text>
+    <text x="300" y="500" font-size="88" fill="#45C1C6" letter-spacing="3">TEA</text>
+  </g>
+</svg>

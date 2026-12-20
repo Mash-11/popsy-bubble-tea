@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Popsy Bubble Tea · Sip, Smile, Repeat · KNUST, Kumasi</title>
+  <meta name="description" content="Popsy Bubble Tea at Afrifa Junction, Ayeduase (KNUST), Kumasi. 16 milky tea flavours, open 11am to 5am. Order online for delivery or pick-up. Pay with Paystack or on delivery." />
+  <meta name="theme-color" content="#22110b" />
+  <meta property="og:title" content="Popsy Bubble Tea" />
+  <meta property="og:description" content="Sip, Smile, Repeat. Boba in Kumasi, 11am to 5am." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body class="is-loading">
+  <!-- PRELOADER -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="loader__cup">
+      <div class="loader__fill" id="loaderFill"></div>
+      <span class="loader__pearl"></span><span class="loader__pearl"></span><span class="loader__pearl"></span>
+    </div>
+    <div class="loader__count"><span id="loaderCount">0</span>%</div>
+    <img class="loader__logo" src="/assets/img/logo.svg" alt="" />
+  </div>
+
+  <div class="grain" aria-hidden="true"></div>
+  <div class="cursor" id="cursor" aria-hidden="true"><span class="cursor__label" id="cursorLabel"></span></div>
+
+  <!-- NAV -->
+  <header class="nav" id="nav">
+    <a href="#top" class="nav__logo" aria-label="Popsy home"><img src="/assets/img/logo.svg" alt="Popsy Bubble Tea" data-logo /></a>
+    <nav class="nav__links" aria-label="Main">
+      <a href="#menu">Menu</a>
+      <a href="#motion">Moving menu</a>
+      <a href="#reviews">Reviews</a>
+      <a href="#precious">Precious</a>
+      <a href="#delivery">Delivery</a>
+    </nav>
+    <div class="nav__actions">
+      <button class="jingle" id="jingleBtn" aria-pressed="false" aria-label="Play the Popsy jingle">
+        <span class="jingle__bars"><i></i><i></i><i></i><i></i></span>
+        <span class="jingle__text">Jingle</span>
+      </button>
+      <a class="nav__icon" href="/account.html" aria-label="Your account" id="accountLink">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+      </a>
+      <button class="nav__cart" id="cartBtn" aria-label="Open cart">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1 13H7L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+        <span class="nav__count" id="cartCount">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero" id="hero">
+      <canvas class="hero__canvas" id="cupCanvas" aria-label="3D Popsy cup"></canvas>
+      <div class="hero__type">
+        <h1 class="hero__title">
+          <span class="hero__line" data-split>SIP.</span>
+          <span class="hero__line hero__line--yellow" data-split>SMILE.</span>
+          <span class="hero__line hero__line--outline" data-split>REPEAT.</span>
+        </h1>
+      </div>
+      <div class="hero__meta">
+        <p class="hero__sub" data-reveal>Bubble tea at Afrifa Junction, KNUST.<br/>16 flavours. Open 11am till 5am, every day.</p>
+        <div class="hero__ctas" data-reveal>
+          <a href="#menu" class="btn btn--yellow magnetic" data-cursor="Order">Order now</a>
+          <a href="#reviews" class="btn btn--ghost magnetic">Watch reviews</a>
+        </div>
+      </div>
+      <div class="hero__flavor" id="heroFlavor"><span>Now pouring</span><strong id="heroFlavorName">Brown Sugar</strong></div>
+      <div class="hero__scroll" aria-hidden="true"><span>Scroll</span><i></i></div>
+    </section>
+
+    <!-- MARQUEE -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track" id="marquee">
+        <span>Sip</span><b>●</b><span>Smile</span><b>●</b><span>Repeat</span><b>●</b><span>Brown Sugar</span><b>●</b><span>Taro</span><b>●</b><span>Caramel Lotus</span><b>●</b><span>Malta Fresh</span><b>●</b><span>Oreo Milk</span><b>●</b>
+      </div>
+    </div>
+
+    <!-- ABOUT / STATEMENT -->
+    <section class="statement" id="about">
+      <p class="statement__text" data-words>Popsy is where KNUST comes to <em>sip</em>, <em>smile</em> and <em>repeat</em>. Every cup is shaken to order, loaded with pearls and made to be filmed, from lunch till 5am.</p>
+      <div class="statement__stats">
+        <div><strong data-count="16">0</strong><span>Milky tea flavours</span></div>
+        <div><strong data-count="2">0</strong><span>Sizes: Medium &amp; Large</span></div>
+        <div><strong data-count="18">0</strong><span>Hours open, every day</span></div>
+      </div>
+    </section>
+
+    <!-- MENU (horizontal pinned scroll) -->
+    <section class="menu" id="menu">
+      <div class="menu__head">
+        <h2 class="section-title" data-split>Milky Teas</h2>
+        <p class="menu__prices"><span>Medium <b>GH₵60</b></span><span>Large <b>GH₵80</b></span></p>
+      </div>
+      <div class="menu__viewport">
+        <div class="menu__track" id="menuTrack"><!-- cards injected --></div>
+      </div>
+      <div class="extras">
+        <div><h3>Bites</h3><ul id="pastryList"></ul></div>
+        <div><h3>Extra toppings</h3><ul id="toppingList"></ul></div>
+        <p class="fine">Bites and toppings are available in store. Ask for them in your order notes.</p>
+      </div>
+    </section>
+
+    <!-- MOTION MENU (Ahyensode) -->
+    <section class="motion" id="motion">
+      <div class="motion__copy">
+        <h2 class="section-title" data-split>The menu, but it moves.</h2>
+        <p data-reveal>All 16 flavours, Medium or Large. Tap any flavour on screen to add it to your cart.</p>
+        <a href="#menu" class="btn btn--cream magnetic" data-reveal>Pick a flavour</a>
+      </div>
+      <div class="motion__screen" data-reveal>
+        <div class="motion__frame">
+          <video id="motionVideo" muted loop playsinline preload="none"></video>
+          <div class="motion__fallback" id="motionFallback">
+            <div class="motion__fallback-list" id="motionList"></div>
+          </div>
+        </div>
+        <span class="motion__credit" id="motionCredit" hidden>Motion design · Ahyensode</span>
+      </div>
+    </section>
+
+    <!-- REVIEWS WALL -->
+    <section class="reviews" id="reviews">
+      <div class="reviews__head">
+        <h2 class="section-title" data-split>Kumasi Reviewed It.</h2>
+        <p data-reveal>Creators pulled up, filmed it and spilled the tea. Tap a video to unmute.</p>
+      </div>
+      <div class="reviews__rail" id="reviewsRail"><!-- injected --></div>
+    </section>
+
+    <!-- PRECIOUS -->
+    <section class="precious" id="precious">
+      <div class="precious__media" data-reveal>
+        <div class="precious__phone" id="preciousPhone">
+          <video id="preciousVideo" muted loop playsinline preload="none"></video>
+          <div class="precious__slides" id="preciousSlides"></div>
+        </div>
+        <div class="precious__badge">Face of Popsy</div>
+      </div>
+      <div class="precious__copy">
+        <p class="eyebrow" data-reveal>Meet the face of the brand</p>
+        <h2 class="precious__name" data-split>Precious Cunningham</h2>
+        <blockquote class="precious__quote" id="preciousQuote" data-reveal></blockquote>
+        <a class="btn btn--yellow magnetic" id="preciousCta" href="#menu" data-reveal>Order her pick</a>
+        <p class="precious__credit" data-reveal>Photography by <a id="preciousCredit" href="#" target="_blank" rel="noopener"></a></p>
+      </div>
+    </section>
+
+    <!-- VIBES -->
+    <section class="vibes" id="vibes">
+      <h2 class="section-title section-title--center" data-split>The Vibe</h2>
+      <div class="vibes__grid" id="vibesGrid"><!-- injected --></div>
+    </section>
+
+    <!-- DELIVERY -->
+    <section class="delivery" id="delivery">
+      <div class="delivery__copy">
+        <h2 class="section-title" data-split>We pull up.</h2>
+        <p data-reveal>Pay online with Paystack (card or mobile money), or order on WhatsApp and pay when your boba arrives.</p>
+        <ol class="steps" data-reveal>
+          <li><b>01</b> Pick your flavours and size</li>
+          <li><b>02</b> Choose your area and drop your details</li>
+          <li><b>03</b> Pay now or pay on delivery</li>
+          <li><b>04</b> The rider calls you when they're outside</li>
+        </ol>
+      </div>
+      <div class="delivery__zones" data-reveal>
+        <h3>Delivery fees</h3>
+        <ul id="zoneList"></ul>
+        <p class="fine">Fees are estimates and may change.</p>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <div class="footer__cta">
+        <h2 data-split>Thirsty yet?</h2>
+        <a href="#menu" class="btn btn--yellow btn--xl magnetic" data-cursor="Sip">Order a Popsy</a>
+      </div>
+      <div class="footer__grid">
+        <div><h4>Visit</h4><p id="footLocation"></p><p id="footHours"></p></div>
+        <div><h4>Talk to us</h4><p><a id="footWhatsapp" href="#" target="_blank" rel="noopener">WhatsApp</a></p><p><a id="footPhone" href="#"></a></p><p><a id="footEmail" href="#"></a></p></div>
+        <div><h4>Follow</h4><p class="footer__socials"><a id="sTiktok" href="#" target="_blank" rel="noopener">TikTok</a><a id="sInsta" href="#" target="_blank" rel="noopener">Instagram</a><a id="sSnap" href="#" target="_blank" rel="noopener">Snapchat</a></p></div>
+      </div>
+      <div class="footer__word" aria-hidden="true">POPSY</div>
+      <p class="footer__legal">© <span id="year"></span> Popsy Bubble Tea · Sip, Smile, Repeat</p>
+    </footer>
+  </main>
+
+  <!-- SIZE PICKER -->
+  <div class="sheet" id="sizeSheet" role="dialog" aria-modal="true" aria-labelledby="sizeTitle" hidden>
+    <div class="sheet__backdrop" data-close></div>
+    <div class="sheet__panel sheet__panel--size">
+      <button class="sheet__x" data-close aria-label="Close">×</button>
+      <div class="size__swatch" id="sizeSwatch"></div>
+      <h3 id="sizeTitle">Flavour</h3>
+      <p class="size__tag" id="sizeTagline"></p>
+      <div class="size__options" role="radiogroup" aria-label="Size">
+        <label class="size__opt"><input type="radio" name="size" value="medium" /><span class="size__cup size__cup--m"></span><b>Medium</b><em>GH₵60</em></label>
+        <label class="size__opt"><input type="radio" name="size" value="large" checked /><span class="size__cup size__cup--l"></span><b>Large</b><em>GH₵80</em></label>
+      </div>
+      <div class="qty"><button type="button" data-qty="-1" aria-label="Less">−</button><span id="sizeQty">1</span><button type="button" data-qty="1" aria-label="More">+</button></div>
+      <button class="btn btn--yellow btn--block" id="sizeAdd">Add to cart · <span id="sizeTotal">GH₵80</span></button>
+    </div>
+  </div>
+
+  <!-- CART + CHECKOUT DRAWER -->
+  <aside class="drawer" id="drawer" aria-label="Cart" hidden>
+    <div class="drawer__backdrop" data-close></div>
+    <div class="drawer__panel">
+      <div class="drawer__head">
+        <h3 id="drawerTitle">Your cart</h3>
+        <button class="sheet__x" data-close aria-label="Close">×</button>
+      </div>
+
+      <div class="drawer__body" id="cartView">
+        <ul class="cart__lines" id="cartLines"></ul>
+        <p class="cart__empty" id="cartEmpty">Your cart is empty. Go get some pearls.</p>
+      </div>
+
+      <form class="drawer__body checkout" id="checkoutForm" hidden novalidate>
+        <label>Full name<input name="name" required autocomplete="name" placeholder="Ama Mensah" /></label>
+        <label>Phone number for the rider<input name="phone" required type="tel" autocomplete="tel" placeholder="024 123 4567" /></label>
+        <label>Email (for your receipt)<input name="email" type="email" autocomplete="email" placeholder="you@email.com" /></label>
+        <label>Delivery location<select name="zone" id="zoneSelect" required></select></label>
+        <label>Where exactly? (area, street, landmark)<input name="address" autocomplete="street-address" placeholder="Near the Shell, blue gate, 2nd house" /></label>
+        <label>Extra notes<textarea name="notes" rows="2" placeholder="Less sugar, no ice, call when close…"></textarea></label>
+        <fieldset class="paymethod">
+          <legend>How do you want to pay?</legend>
+          <label class="paymethod__opt"><input type="radio" name="method" value="paystack" checked /><span><b>Pay now</b><small>Card or MoMo via Paystack</small></span></label>
+          <label class="paymethod__opt"><input type="radio" name="method" value="delivery" /><span><b>Pay on delivery</b><small>Order goes to our WhatsApp</small></span></label>
+        </fieldset>
+        <div class="ts" id="tsCheckout"></div>
+        <p class="form-error" id="checkoutError" role="alert"></p>
+      </form>
+
+      <div class="drawer__foot">
+        <dl class="totals" id="totals">
+          <div><dt>Subtotal</dt><dd id="tSub">GH₵0</dd></div>
+          <div class="totals__del" hidden><dt>Delivery</dt><dd id="tDel">GH₵0</dd></div>
+          <div class="totals__fee" hidden><dt>Paystack fee (1.95%)</dt><dd id="tFee">GH₵0</dd></div>
+          <div class="totals__grand"><dt>Total</dt><dd id="tTotal">GH₵0</dd></div>
+        </dl>
+        <button class="btn btn--yellow btn--block" id="checkoutBtn" disabled>Checkout</button>
+        <button class="btn btn--link" id="backToCart" hidden>← Back to cart</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ORDER DONE -->
+  <div class="sheet" id="doneSheet" role="dialog" aria-modal="true" hidden>
+    <div class="sheet__backdrop" data-close></div>
+    <div class="sheet__panel sheet__panel--done">
+      <div class="done__burst" aria-hidden="true"></div>
+      <h3 id="doneTitle">Order placed!</h3>
+      <p id="doneText"></p>
+      <p class="done__ref">Order <b id="doneRef"></b></p>
+      <button class="btn btn--yellow" data-close>Sweet</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

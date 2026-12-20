@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your account · Popsy Bubble Tea</title>
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#22110b" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+  <link rel="stylesheet" href="/src/account.css" />
+</head>
+<body class="acct">
+  <header class="nav is-scrolled">
+    <a href="/" class="nav__logo" aria-label="Back to Popsy"><img src="/assets/img/logo.svg" alt="Popsy Bubble Tea" /></a>
+    <a href="/#menu" class="btn btn--yellow">Order now</a>
+  </header>
+
+  <main class="acct__main">
+    <!-- LOGGED OUT -->
+    <section class="auth" id="authView" hidden>
+      <div class="auth__art" aria-hidden="true">
+        <img src="/assets/img/precious-3.webp" alt="" />
+        <p>Sip, Smile, Repeat.</p>
+      </div>
+      <div class="auth__card">
+        <h1>Join the Popsy fam</h1>
+        <p class="auth__lead">Save your details for faster checkout, track your orders and share your boba moments.</p>
+
+        <button class="btn btn--block auth__google" id="googleBtn" type="button">
+          <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-2 1.5-4.5 2.4-7.2 2.4-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+          Continue with Google
+        </button>
+
+        <div class="auth__or"><span>or use your email</span></div>
+
+        <div class="tabs" role="tablist">
+          <button role="tab" aria-selected="true" data-tab="code">Email me a code</button>
+          <button role="tab" aria-selected="false" data-tab="password">Password</button>
+        </div>
+
+        <!-- passwordless -->
+        <form class="auth__form" id="codeForm" data-pane="code" novalidate>
+          <label>Email<input class="field" name="email" type="email" autocomplete="email" required placeholder="you@email.com" /></label>
+          <button class="btn btn--yellow btn--block" type="submit">Send me a code</button>
+        </form>
+
+        <!-- password -->
+        <form class="auth__form" id="pwForm" data-pane="password" hidden novalidate>
+          <div class="seg" role="radiogroup" aria-label="Mode">
+            <label><input type="radio" name="mode" value="login" checked /> Log in</label>
+            <label><input type="radio" name="mode" value="register" /> Create account</label>
+          </div>
+          <label data-reg hidden>Name<input class="field" name="name" autocomplete="name" placeholder="Ama Mensah" /></label>
+          <label>Email<input class="field" name="email" type="email" autocomplete="email" required placeholder="you@email.com" /></label>
+          <label>Password<input class="field" name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="At least 8 characters" /></label>
+          <button class="btn btn--yellow btn--block" type="submit">Log in</button>
+        </form>
+
+        <!-- OTP -->
+        <form class="auth__form" id="otpForm" hidden novalidate>
+          <p>We sent a 6-digit code to <b id="otpEmail"></b>.</p>
+          <div class="otp" id="otpBoxes">
+            <input inputmode="numeric" maxlength="1" aria-label="Digit 1" autocomplete="one-time-code" /><input inputmode="numeric" maxlength="1" aria-label="Digit 2" /><input inputmode="numeric" maxlength="1" aria-label="Digit 3" /><input inputmode="numeric" maxlength="1" aria-label="Digit 4" /><input inputmode="numeric" maxlength="1" aria-label="Digit 5" /><input inputmode="numeric" maxlength="1" aria-label="Digit 6" />
+          </div>
+          <button class="btn btn--yellow btn--block" type="submit">Verify</button>
+          <button class="btn btn--link" type="button" id="resendBtn">Resend code</button>
+        </form>
+
+        <div class="ts" id="tsAuth"></div>
+        <p class="form-error" id="authError" role="alert"></p>
+      </div>
+    </section>
+
+    <!-- LOGGED IN -->
+    <section class="profile" id="profileView" hidden>
+      <div class="profile__head">
+        <button class="avatar" id="avatarBtn" type="button" aria-label="Change profile picture">
+          <img id="avatarImg" alt="" hidden />
+          <span id="avatarInitial"></span>
+          <i>Change</i>
+        </button>
+        <div>
+          <p class="eyebrow">Your Popsy profile</p>
+          <h1 id="hello">Hey!</h1>
+          <p class="profile__email" id="meEmail"></p>
+        </div>
+        <div class="profile__actions">
+          <a href="/admin.html" class="btn btn--ghost" id="adminLink" hidden>Orders dashboard</a>
+          <button class="btn btn--ghost" id="logoutBtn" type="button">Log out</button>
+        </div>
+      </div>
+
+      <div class="profile__grid">
+        <form class="panel" id="detailsForm" novalidate>
+          <h2>Delivery details</h2>
+          <label>Name<input class="field" name="name" autocomplete="name" /></label>
+          <label>Phone for the rider<input class="field" name="phone" type="tel" autocomplete="tel" /></label>
+          <label>Usual delivery area<select class="field" name="zone" id="pZone"></select></label>
+          <label>Address / landmark<input class="field" name="address" autocomplete="street-address" /></label>
+          <label>Favourite Popsy<select class="field" name="favouriteDrink" id="pFav"></select></label>
+          <label>Bio<textarea class="field" name="bio" rows="2" maxlength="280" placeholder="Taro till I die 💜"></textarea></label>
+          <button class="btn btn--yellow" type="submit">Save</button>
+          <p class="form-error" id="detailsError" role="alert"></p>
+        </form>
+
+        <div class="panel">
+          <div class="panel__row"><h2>My boba moments</h2><button class="btn btn--yellow btn--sm" id="addPhotoBtn" type="button">+ Upload</button></div>
+          <div class="gallery" id="gallery"></div>
+          <p class="fine" id="galleryEmpty">Upload your Popsy pics. Up to 12.</p>
+          <input type="file" id="fileInput" accept="image/*" hidden />
+        </div>
+
+        <div class="panel">
+          <h2>My orders</h2>
+          <ul class="orders" id="ordersList"></ul>
+          <p class="fine" id="ordersEmpty">No orders yet. <a href="/#menu">Get your first Popsy</a>.</p>
+        </div>
+
+        <form class="panel" id="passwordForm" novalidate>
+          <h2 id="pwTitle">Set a password</h2>
+          <label id="curPwWrap" hidden>Current password<input class="field" name="current" type="password" autocomplete="current-password" /></label>
+          <label>New password<input class="field" name="password" type="password" autocomplete="new-password" minlength="8" /></label>
+          <button class="btn btn--ghost btn--dark" type="submit">Save password</button>
+          <p class="form-error" id="pwError" role="alert"></p>
+        </form>
+      </div>
+    </section>
+
+    <div class="acct__loading" id="loadingView">Loading…</div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/src/account.js"></script>
+</body>
+</html>
