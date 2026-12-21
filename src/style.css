@@ -972,3 +972,70 @@ main, .footer { overflow-x: clip; }
 .tops { min-width: 0; }
 .bites__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 640px) { .bites__grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ───────── round 6: header, hero pearls, sheets, cart, MoMo ───────── */
+/* hero: the 3D layer floats over the type and buttons (clicks pass through), pearls are translucent */
+.hero__canvas { z-index: 4; pointer-events: none; }
+
+/* header: music-note jingle; on phones only jingle, cart and menu */
+.jingle__note { flex: none; transition: transform .4s var(--ease); }
+.jingle__bars { display: none; }
+.jingle[aria-pressed='true'] .jingle__note { animation: noteBop .9s ease-in-out infinite; }
+@keyframes noteBop { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-8deg); } }
+.nav__logo { display: grid; place-items: center; border-radius: 50%; line-height: 0; }
+.nav__logo img { display: block; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 6px 14px -6px rgba(0,0,0,.4); }
+@media (max-width: 900px) {
+  #accountLink { display: none; }
+  .jingle { width: 42px; height: 42px; padding: 0; justify-content: center; border-width: 1.5px; }
+  .jingle__text { display: none; }
+  .nav__actions { gap: .5rem; }
+}
+
+/* sheets: on phones the panel's colour runs past the bottom edge, so the slide-in never shows a gap */
+@media (max-width: 640px) {
+  .sheet__panel, .drawer__panel { box-shadow: 0 50vh 0 0 var(--cream), 0 -10px 40px -20px rgba(0,0,0,.5); }
+}
+
+/* clear cart: small text button by the title */
+.drawer__head { gap: .75rem; }
+.drawer__head h3 { margin-right: auto; }
+.drawer__clear { border: 0; background: none; color: inherit; opacity: .55; font-weight: 600; font-size: .85rem; padding: .5rem .25rem; text-decoration: underline; text-underline-offset: 3px; }
+.drawer__clear:hover { opacity: 1; color: var(--red); }
+
+/* payment options */
+.paymethod__opt { position: relative; }
+.paymethod__opt > span { flex: 1; }
+.paymethod__ic { font-style: normal; flex: none; display: grid; place-items: center; min-width: 40px; height: 28px; border-radius: 8px; background: rgba(34,17,11,.06); font-size: .68rem; font-weight: 800; letter-spacing: .02em; }
+.paymethod__ic--momo { background: #ffcc00; color: #1a1a1a; }
+.momo { display: grid; gap: .35rem; margin: -.15rem 0 .2rem; padding: .85rem; border-radius: 16px; background: rgba(255,204,0,.12); }
+.momo__row { position: relative; display: block; }
+.momo__row input { padding-right: 8.5rem !important; }
+.momo__net { position: absolute; right: .6rem; top: 50%; transform: translateY(-50%); font-size: .72rem; font-weight: 800; padding: .3rem .6rem; border-radius: 999px; background: var(--dark); color: var(--cream); pointer-events: none; }
+.momo__net:empty { display: none; }
+.momo__net[data-net='mtn'] { background: #ffcc00; color: #111; }
+.momo__net[data-net='vod'] { background: #e60000; color: #fff; }
+.momo__net[data-net='atl'] { background: #0047ba; color: #fff; }
+
+/* waiting for the MoMo prompt */
+.momowait { display: grid; justify-items: center; align-content: center; text-align: center; gap: .75rem; padding: 2rem 1.5rem; }
+.momowait h4 { margin: .5rem 0 0; font-family: var(--display); font-weight: 900; text-transform: uppercase; font-size: 1.3rem; }
+.momowait p { margin: 0; max-width: 32ch; opacity: .75; }
+.momowait__phone { position: relative; width: 84px; height: 84px; border-radius: 50%; background: var(--yellow); color: var(--dark); display: grid; place-items: center; }
+.momowait__phone svg { animation: buzz 1.6s ease-in-out infinite; }
+.momowait__ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--yellow); animation: waRing 2s var(--ease) infinite; }
+.momowait__ring--2 { animation-delay: 1s; }
+@keyframes buzz { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(-10deg); } 80% { transform: rotate(10deg); } 85% { transform: rotate(-8deg); } 90% { transform: rotate(6deg); } }
+@keyframes waRing { 0% { transform: scale(1); opacity: .9; } 80%, 100% { transform: scale(1.7); opacity: 0; } }
+.momowait__otp { display: grid; gap: .6rem; width: min(320px, 100%); text-align: left; }
+.momowait__otp label { display: grid; gap: .35rem; font-size: .85rem; font-weight: 600; }
+.momowait__otp input { font: inherit; font-size: 20px; letter-spacing: .3em; text-align: center; min-height: 54px; border-radius: 14px; border: 1.5px solid rgba(34,17,11,.15); background: #fff; }
+.momowait__timer { font-variant-numeric: tabular-nums; font-size: .85rem; font-weight: 600; opacity: .6 !important; }
+.momowait__cancel { color: var(--dark) !important; font-size: .9rem; }
+/* custom radio for payment options (the 16px input rule must not stretch it) */
+.checkout .paymethod__opt input[type='radio'] { -webkit-appearance: none; appearance: none; flex: none; width: 22px; height: 22px; min-height: 0; padding: 0; margin: 0; border-radius: 50%; border: 2px solid rgba(34,17,11,.3); background: #fff; display: grid; place-items: center; transition: border-color .2s; }
+.checkout .paymethod__opt input[type='radio']::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--dark); transform: scale(0); transition: transform .25s var(--ease); }
+.checkout .paymethod__opt input[type='radio']:checked { border-color: var(--dark); }
+.checkout .paymethod__opt input[type='radio']:checked::after { transform: scale(1); }
+.checkout .paymethod__opt input[type='radio']:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.nav__logo img { width: auto; height: 50px; aspect-ratio: 1; object-fit: contain; box-shadow: 0 4px 12px -6px rgba(0,0,0,.45); }
+@media (max-width: 640px) { .nav__logo img { height: 42px; } }

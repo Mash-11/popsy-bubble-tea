@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Popsy Bubble Tea">
   <!-- Vector redraw of the Popsy Bubble Tea logo (from their profile picture). Replace with the official file when the business shares it. -->
   <circle cx="300" cy="300" r="296" fill="#fff"/>
+  <g transform="translate(300 300) scale(0.84) translate(-300 -270)">
   <g fill="none" stroke="#D58BC9" stroke-width="7" stroke-linecap="round">
     <path d="M182 125 A215 215 0 0 0 88 272"/>
     <path d="M418 125 A215 215 0 0 1 512 272"/>
@@ -19,5 +20,6 @@
     <text x="300" y="308" font-size="78" fill="#B77BC0" letter-spacing="2">POPSY</text>
     <text x="300" y="402" font-size="98" font-weight="800" fill="#F5A23D">BUBBLE</text>
     <text x="300" y="500" font-size="88" fill="#45C1C6" letter-spacing="3">TEA</text>
+  </g>
   </g>
 </svg>

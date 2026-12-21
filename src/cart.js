@@ -1,6 +1,6 @@
 // Cart, size picker, checkout, Paystack and WhatsApp ordering.
 import gsap from 'gsap';
-import { MENU, BITES, SIZES, TOPPINGS, MAX_TOPPINGS, DELIVERY_ZONES, PAYSTACK_FEE_RATE, priceOrder } from '../shared/store.js';
+import { MENU, BITES, SIZES, TOPPINGS, MAX_TOPPINGS, DELIVERY_ZONES, PAYSTACK_FEE_RATE, priceOrder, momoNetwork, MOMO_NAMES } from '../shared/store.js';
 import { BRAND } from './content.js';
 import { $, $$, cedi, esc, toast, overlay, api, turnstile } from './ui.js';
 import { thumb, canImage, cupSVG, hydrateCans } from './art.js';
@@ -117,7 +117,7 @@ function updatePickTotal() {
 
 // ─── drawer
 const drawerEl = $('#drawer');
-const drawer = overlay(drawerEl, { onClose: () => showStep('cart') });
+const drawer = overlay(drawerEl, { onClose: () => { stopMomo(); showStep('cart'); } });
 const form = $('#checkoutForm');
 const ts = turnstile($('#tsCheckout'));
 let step = 'cart';
@@ -126,12 +126,28 @@ function showStep(s) {
   step = s;
   $('#cartView').hidden = s !== 'cart';
   form.hidden = s !== 'checkout';
+  $('#momoWait').hidden = s !== 'momo';
+  $('.drawer__foot').hidden = s === 'momo';
   $('#backToCart').hidden = s !== 'checkout';
-  $('#drawerTitle').textContent = s === 'cart' ? 'Your cart' : 'Delivery details';
+  $('#drawerTitle').textContent = s === 'cart' ? 'Your cart' : s === 'momo' ? 'Approve payment' : 'Delivery details';
   render();
 }
 
-function currentMethod() { return form.elements.method.value || 'paystack'; }
+// card and MoMo both go through Paystack (and carry its fee); 'delivery' is pay on delivery
+const payChoice = () => form.elements.method.value || 'momo';
+function currentMethod() { return payChoice() === 'delivery' ? 'delivery' : 'paystack'; }
+
+function renderMomo() {
+  const on = step === 'checkout' && payChoice() === 'momo';
+  $('#momoField').hidden = !on;
+  if (!on) return;
+  const input = form.elements.momoPhone;
+  const net = momoNetwork(input.value || form.elements.phone.value);
+  const badge = $('#momoNet');
+  badge.textContent = net ? MOMO_NAMES[net] : '';
+  badge.dataset.net = net || '';
+  if (!input.value && form.elements.phone.value) input.placeholder = form.elements.phone.value;
+}
 
 function render() {
   const count = cart.reduce((s, l) => s + l.qty, 0);
@@ -184,8 +200,10 @@ function render() {
 
   const btn = $('#checkoutBtn');
   btn.disabled = cart.length === 0;
+  $('#clearCart').hidden = step !== 'cart' || cart.length === 0;
+  renderMomo();
   if (step === 'cart') btn.textContent = 'Checkout';
-  else btn.textContent = method === 'paystack' ? `Pay ${cedi(total)}` : 'Send order on WhatsApp';
+  else btn.textContent = payChoice() === 'momo' ? `Pay ${cedi(total)} with MoMo` : method === 'paystack' ? `Pay ${cedi(total)} by card` : 'Send order on WhatsApp';
 }
 
 // ─── validation
@@ -199,6 +217,8 @@ function readForm() {
     address: f.address.value.trim(),
     notes: f.notes.value.trim(),
     method: currentMethod(),
+    channel: payChoice() === 'momo' ? 'momo' : payChoice() === 'card' ? 'card' : undefined,
+    momoPhone: (f.momoPhone.value || f.phone.value).trim(),
   };
   const errors = [];
   $$('.is-invalid', form).forEach((el) => el.classList.remove('is-invalid'));
@@ -207,7 +227,8 @@ function readForm() {
   if (!data.zone) errors.push(['zone', 'Pick your delivery location.']);
   if (data.zone !== 'pickup' && data.address.length < 3) errors.push(['address', 'Tell the rider where exactly to come.']);
   if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) errors.push(['email', 'That email looks off.']);
-  if (data.method === 'paystack' && !data.email) errors.push(['email', 'Paystack needs an email for your receipt.']);
+  if (data.method === 'paystack' && !data.email) errors.push(['email', 'Add an email for your payment receipt.']);
+  if (data.channel === 'momo' && !momoNetwork(data.momoPhone)) errors.push([f.momoPhone.value ? 'momoPhone' : 'phone', 'Use an MTN, Telecel or AT mobile money number.']);
   errors.forEach(([n]) => f[n].classList.add('is-invalid'));
   return { data, error: errors[0]?.[1] };
 }
@@ -297,8 +318,10 @@ async function submit() {
   try {
     const res = await api('/api/orders', {
       method: 'POST',
-      body: { items: cart, customer: data, zoneId: data.zone, method: data.method, promoCode: promo?.code, turnstileToken: ts.token() },
+      body: { items: cart, customer: data, zoneId: data.zone, method: data.method, channel: data.channel, momoPhone: data.momoPhone, promoCode: promo?.code, turnstileToken: ts.token() },
     });
+
+    if (res.momo) { startMomoWait(res); return; }
 
     if (data.method === 'delivery') {
       if (waWin) waWin.location.href = res.whatsappUrl; else window.open(res.whatsappUrl, '_blank');
@@ -338,6 +361,52 @@ async function submit() {
   }
 }
 
+// ─── MoMo: wait on the phone prompt, poll Paystack until it is approved
+let momoTimer = null;
+let momoRef = '';
+function stopMomo() { clearInterval(momoTimer); momoTimer = null; }
+function startMomoWait(res) {
+  momoRef = res.ref;
+  showStep('momo');
+  const otp = res.momo.status === 'send_otp';
+  $('#momoOtp').hidden = !otp;
+  $('#momoTitle').textContent = otp ? 'Enter the code' : 'Check your phone';
+  $('#momoText').textContent = otp
+    ? `${res.momo.network} sent a code to ${res.momo.phone}. Enter it below to get your payment prompt.`
+    : `A ${res.momo.network} prompt for ${cedi(res.total)} is on its way to ${res.momo.phone}. Enter your PIN to approve it.`;
+  if (!otp) pollMomo();
+}
+function pollMomo() {
+  stopMomo();
+  const until = Date.now() + 180_000; // networks give 3 minutes to approve
+  const tick = async () => {
+    const left = Math.max(0, Math.round((until - Date.now()) / 1000));
+    $('#momoTimer').textContent = left ? `Waiting for approval · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '';
+    if (!left) {
+      stopMomo();
+      $('#momoTitle').textContent = 'No approval yet';
+      $('#momoText').textContent = 'The prompt timed out. If money left your wallet, message us on WhatsApp with your order number.';
+      return;
+    }
+    if (left % 4) return;
+    try {
+      const r = await api(`/api/paystack?action=verify&reference=${encodeURIComponent(momoRef)}`);
+      if (r.status === 'paid') {
+        stopMomo();
+        clearCart();
+        showDone('Payment received!', 'Popsy has your order and is shaking it up now. The rider will call you when they are outside.', momoRef);
+      } else if (r.status === 'failed') {
+        stopMomo();
+        $('#momoTitle').textContent = 'Payment declined';
+        $('#momoText').textContent = r.message || 'The network declined it. Check your balance and try again, or pay another way.';
+        $('#momoTimer').textContent = '';
+      }
+    } catch { /* keep waiting */ }
+  };
+  tick();
+  momoTimer = setInterval(tick, 1000);
+}
+
 export function openCart() { hideIsland(); showStep('cart'); drawer.open(); }
 
 export function initCart() {
@@ -365,6 +434,23 @@ export function initCart() {
     } else submit();
   });
   $('#backToCart').addEventListener('click', () => showStep('cart'));
+  $('#momoCancel').addEventListener('click', () => { stopMomo(); showStep('checkout'); });
+  $('#momoOtp').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const b = e.currentTarget.querySelector('button');
+    b.disabled = true;
+    try {
+      const r = await api('/api/paystack?action=otp', { method: 'POST', body: { reference: momoRef, otp: e.currentTarget.elements.otp.value } });
+      $('#momoOtp').hidden = true;
+      $('#momoTitle').textContent = 'Check your phone';
+      $('#momoText').textContent = r.message || 'Now approve the prompt on your phone with your PIN.';
+      pollMomo();
+    } catch (x) { toast(x.message); } finally { b.disabled = false; }
+  });
+  $('#clearCart').addEventListener('click', () => {
+    const lines = $$('#cartLines .cart__line');
+    gsap.to(lines, { x: 40, opacity: 0, duration: 0.25, stagger: 0.04, ease: 'power2.in', onComplete: () => { clearCart(); toast('Cart cleared'); } });
+  });
   $('#promoBtn').addEventListener('click', applyPromo);
   $('#promoInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyPromo(); } });
   form.addEventListener('input', render);

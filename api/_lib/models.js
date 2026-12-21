@@ -84,7 +84,7 @@ const orderSchema = new Schema({
   customer: {
     name: String, phone: String, email: String, address: String, notes: String,
   },
-  paystack: { reference: String, accessCode: String, channel: String, paidAt: Date, amountPaid: Number },
+  paystack: { reference: String, accessCode: String, channel: String, momoProvider: String, paidAt: Date, amountPaid: Number },
   notifiedAt: Date,
   ip: String,
 }, { timestamps: true });

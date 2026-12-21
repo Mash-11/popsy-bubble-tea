@@ -284,7 +284,8 @@ export function initCan(canvas, { color = '#7a4127', studio = false } = {}) {
 
   // floating pearls
   const floaters = [];
-  const fMat = new THREE.MeshPhysicalMaterial({ color: 0x2a140b, roughness: 0.2, clearcoat: 1 });
+  // translucent tapioca pearls: they float over the headline and buttons and you can still see through them
+  const fMat = new THREE.MeshPhysicalMaterial({ color: 0x3a1a0c, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.62, depthWrite: false });
   for (let i = 0; i < (studio ? 0 : lowPower ? 7 : 12); i++) {
     const s = 0.12 + rnd() * 0.2;
     const m = new THREE.Mesh(new THREE.SphereGeometry(s, 24, 18), fMat);

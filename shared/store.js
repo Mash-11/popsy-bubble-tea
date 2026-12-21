@@ -151,3 +151,24 @@ export function priceOrder({ items, zoneId, method, promo }) {
   const total = round2(base + processingFee);
   return { lines, zone, subtotal, drinksSubtotal, discount, promoCode: discount ? promo.code : undefined, deliveryFee, processingFee, total, currency: CURRENCY };
 }
+
+// Ghana mobile money: work out the network from the number's prefix.
+// Paystack provider codes: mtn = MTN MoMo, vod = Telecel Cash, atl = AT Money.
+const MOMO_PREFIXES = {
+  mtn: ['24', '25', '53', '54', '55', '59'],
+  vod: ['20', '50'],
+  atl: ['26', '27', '56', '57'],
+};
+export const MOMO_NAMES = { mtn: 'MTN MoMo', vod: 'Telecel Cash', atl: 'AT Money' };
+export function momoLocal(phone) {
+  let d = String(phone || '').replace(/\D/g, '');
+  if (d.startsWith('233')) d = d.slice(3);
+  if (d.length === 9) d = `0${d}`;
+  return d;
+}
+export function momoNetwork(phone) {
+  const d = momoLocal(phone);
+  if (!/^0\d{9}$/.test(d)) return null;
+  const pre = d.slice(1, 3);
+  return Object.keys(MOMO_PREFIXES).find((k) => MOMO_PREFIXES[k].includes(pre)) || null;
+}

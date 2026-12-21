@@ -78,7 +78,7 @@ export function overlay(el, { onClose } = {}) {
     if (g()) {
       g().killTweensOf([panel, backdrop]);
       g().fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.35 });
-      g().fromTo(panel, hiddenState(), { x: 0, y: 0, scale: 1, opacity: 1, duration: phoneMQ.matches ? 0.7 : 0.6, ease: phoneMQ.matches ? 'elastic.out(1, 0.88)' : 'expo.out' });
+      g().fromTo(panel, hiddenState(), { x: 0, y: 0, scale: 1, opacity: 1, duration: phoneMQ.matches ? 0.55 : 0.5, ease: 'expo.out' });
     }
     // only move focus on keyboard/mouse devices: on phones it pops the keyboard up
     if (!window.matchMedia('(hover: none)').matches) {
@@ -121,7 +121,7 @@ export function overlay(el, { onClose } = {}) {
       const v = dy / Math.max(1, performance.now() - t0);
       if (dy > Math.min(140, panel.offsetHeight * 0.28) || v > 0.65) close();
       else {
-        g()?.to(panel, { y: 0, duration: 0.75, ease: 'elastic.out(1, 0.6)' });
+        g()?.to(panel, { y: 0, duration: 0.5, ease: 'expo.out' });
         g()?.to(backdrop, { opacity: 1, duration: 0.3 });
       }
     };

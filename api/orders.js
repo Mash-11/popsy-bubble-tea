@@ -7,7 +7,7 @@ import { handler, send, readJson, query, HttpError, rateLimit, clientIp, isEmail
 import { currentUser, requireUser } from './_lib/session.js';
 import { checkTurnstile } from './_lib/turnstile.js';
 import { notifyOrder, whatsappNumber, whatsappOrderText } from './_lib/notify.js';
-import { priceOrder } from '../shared/store.js';
+import { priceOrder, momoNetwork, momoLocal, MOMO_NAMES } from '../shared/store.js';
 import { findPromo, promoPublic, redeemPromo } from './_lib/promo.js';
 
 const newRef = () => `POP-${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
@@ -114,6 +114,44 @@ export default handler({
 
     const secret = process.env.PAYSTACK_SECRET_KEY;
     if (!secret) throw configError('Online payment (PAYSTACK_SECRET_KEY)');
+
+    // Mobile money: charge directly so the approval prompt lands on the customer's phone.
+    if (body.channel === 'momo') {
+      const momoPhone = momoLocal(body.momoPhone || customer.phone);
+      const provider = momoNetwork(momoPhone);
+      if (!provider) {
+        order.status = 'failed';
+        await order.save();
+        throw new HttpError(400, 'Use an MTN, Telecel or AT mobile money number.');
+      }
+      const r = await fetch('https://api.paystack.co/charge', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: customer.email,
+          amount: Math.round(order.total * 100),
+          currency: 'GHS',
+          reference: order.ref,
+          mobile_money: { phone: momoPhone, provider },
+          metadata: { order_ref: order.ref, customer: customer.name, phone: customer.phone, zone: quote.zone.name },
+        }),
+      }).catch(() => null);
+      const data = r ? await r.json().catch(() => ({})) : {};
+      if (!r?.ok || !data.status) {
+        order.status = 'failed';
+        await order.save();
+        console.error('paystack momo charge failed', data);
+        throw new HttpError(502, data.message || 'Could not reach your mobile money. Try again or pay by card.');
+      }
+      order.paystack = { reference: order.ref, channel: 'mobile_money', momoProvider: provider };
+      await order.save();
+      return send(res, 201, {
+        ref: order.ref,
+        total: order.total,
+        momo: { status: data.data?.status, message: data.data?.display_text || data.message, network: MOMO_NAMES[provider], phone: momoPhone },
+      });
+    }
+
     const appUrl = process.env.APP_URL || `https://${req.headers.host}`;
     const r = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',

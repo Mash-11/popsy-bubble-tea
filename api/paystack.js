@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import { db } from './_lib/db.js';
 import { Order } from './_lib/models.js';
-import { handler, send, readRaw, query, HttpError, configError } from './_lib/http.js';
+import { handler, send, readRaw, readJson, query, HttpError, configError, rateLimit } from './_lib/http.js';
 import { notifyOrder } from './_lib/notify.js';
 import { redeemPromo } from './_lib/promo.js';
 
@@ -36,6 +36,25 @@ async function settle(tx) {
 }
 
 export default handler({
+  // Some networks (Telecel) send the customer a one-time code before the prompt.
+  async 'POST otp'(req, res) {
+    const body = await readJson(req);
+    const reference = String(body.reference || '');
+    const otp = String(body.otp || '').replace(/\D/g, '');
+    if (!/^POP-[A-Z0-9]+$/.test(reference) || otp.length < 4) throw new HttpError(400, 'Enter the code sent to your phone.');
+    await db();
+    await rateLimit(`otp:${reference}`, 6, 600);
+    const r = await fetch('https://api.paystack.co/charge/submit_otp', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${secret()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ otp, reference }),
+    }).catch(() => null);
+    const data = r ? await r.json().catch(() => ({})) : {};
+    if (!r?.ok || !data.status) throw new HttpError(400, data.message || 'That code did not work. Try again.');
+    if (data.data?.status === 'success') await settle(data.data);
+    send(res, 200, { status: data.data?.status, message: data.data?.display_text || data.message });
+  },
+
   async 'GET verify'(req, res) {
     const reference = String(query(req).get('reference') || '');
     if (!/^POP-[A-Z0-9]+$/.test(reference)) throw new HttpError(400, 'Bad reference');
@@ -48,7 +67,8 @@ export default handler({
     const r = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${secret()}` } });
     const data = await r.json().catch(() => ({}));
     const order = await settle(data.data);
-    send(res, 200, { ref: reference, status: order?.status === 'paid' ? 'paid' : 'pending' });
+    const tx = data.data?.status;
+    send(res, 200, { ref: reference, status: order?.status === 'paid' ? 'paid' : tx === 'failed' || tx === 'reversed' ? 'failed' : 'pending', message: data.data?.gateway_response });
   },
 
   async 'POST webhook'(req, res) {

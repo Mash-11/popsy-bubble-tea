@@ -46,7 +46,7 @@
       </nav>
       <div class="nav__actions">
         <button class="jingle" id="jingleBtn" aria-pressed="false" aria-label="Play the Popsy jingle">
-          <span class="jingle__bars"><i></i><i></i><i></i><i></i></span>
+          <svg class="jingle__note" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg><span class="jingle__bars"><i></i><i></i><i></i><i></i></span>
           <span class="jingle__text">Jingle</span>
         </button>
         <a class="nav__icon" href="/account.html" aria-label="Your account" id="accountLink">
@@ -343,6 +343,7 @@
       <span class="grab" aria-hidden="true"></span>
       <div class="drawer__head">
         <h3 id="drawerTitle">Your cart</h3>
+        <button class="drawer__clear" type="button" id="clearCart" hidden>Clear</button>
         <button class="sheet__x" data-close aria-label="Close">×</button>
       </div>
 
@@ -366,12 +367,26 @@
         </div>
         <fieldset class="paymethod">
           <legend>How do you want to pay?</legend>
-          <label class="paymethod__opt"><input type="radio" name="method" value="paystack" checked /><span><b>Pay now</b><small>Card or MoMo via Paystack</small></span></label>
-          <label class="paymethod__opt"><input type="radio" name="method" value="delivery" /><span><b>Pay on delivery</b><small>Order goes to our WhatsApp</small></span></label>
+          <label class="paymethod__opt"><input type="radio" name="method" value="momo" checked /><span><b>Mobile Money</b><small>Approve the prompt on your phone</small></span><i class="paymethod__ic paymethod__ic--momo" aria-hidden="true">MoMo</i></label>
+          <label class="momo" id="momoField">MoMo number<span class="momo__row"><input name="momoPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="055 123 4567" /><b class="momo__net" id="momoNet"></b></span></label>
+          <label class="paymethod__opt"><input type="radio" name="method" value="card" /><span><b>Card</b><small>Visa or Mastercard, secured by Paystack</small></span><i class="paymethod__ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg></i></label>
+          <label class="paymethod__opt"><input type="radio" name="method" value="delivery" /><span><b>Pay on delivery</b><small>Cash or MoMo to the rider, order via WhatsApp</small></span><i class="paymethod__ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 16h2l2-6h7l3 6h4"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg></i></label>
         </fieldset>
         <div class="ts" id="tsCheckout"></div>
         <p class="form-error" id="checkoutError" role="alert"></p>
       </form>
+
+      <div class="drawer__body momowait" id="momoWait" hidden>
+        <div class="momowait__phone" aria-hidden="true"><span class="momowait__ring"></span><span class="momowait__ring momowait__ring--2"></span><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></div>
+        <h4 id="momoTitle">Check your phone</h4>
+        <p id="momoText">We've sent a payment prompt to your number. Enter your MoMo PIN to approve it.</p>
+        <form class="momowait__otp" id="momoOtp" hidden novalidate>
+          <label>Code from your network<input name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" /></label>
+          <button class="btn btn--dark btn--block" type="submit">Confirm code</button>
+        </form>
+        <p class="momowait__timer" id="momoTimer"></p>
+        <button class="btn btn--link momowait__cancel" type="button" id="momoCancel">Use another way to pay</button>
+      </div>
 
       <div class="drawer__foot">
         <dl class="totals" id="totals">
@@ -444,7 +459,7 @@
     </div>
   </div>
 
-  <a class="wa-float" href="#" data-wa target="_blank" rel="noopener" aria-label="Order on WhatsApp"><span class="wa-float__ic"><span data-icon="whatsapp"></span></span><span class="wa-float__txt"><b>Order on WhatsApp</b><small>We reply in minutes</small></span></a>
+  
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="island" id="island" aria-live="polite" hidden></div>
