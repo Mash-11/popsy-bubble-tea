@@ -19,6 +19,15 @@ function load() {
 }
 function save() { localStorage.setItem(KEY, JSON.stringify(cart)); }
 
+export const cartQty = (id) => cart.filter((l) => l.id === id).reduce((n, l) => n + l.qty, 0);
+export function changeQty(id, size, d) {
+  const i = cart.findIndex((l) => l.id === id && l.size === size);
+  if (i < 0) return;
+  cart[i].qty += d;
+  if (cart[i].qty <= 0) cart.splice(i, 1);
+  save();
+  render();
+}
 const sameTops = (a = [], b = []) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 const itemOf = (id) => MENU.find((m) => m.id === id) || BITES.find((b) => b.id === id);
 const lineLabel = (l) => {
@@ -126,6 +135,7 @@ function currentMethod() { return form.elements.method.value || 'paystack'; }
 
 function render() {
   const count = cart.reduce((s, l) => s + l.qty, 0);
+  window.dispatchEvent(new CustomEvent('popsy:cart'));
   $('#cartCount').textContent = count;
 
   $('#cartLines').innerHTML = cart.map((l, i) => {

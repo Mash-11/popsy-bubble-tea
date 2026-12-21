@@ -127,14 +127,14 @@
     <section class="menu" id="menu">
       <div class="menu__head">
         <div>
-          <p class="eyebrow eyebrow--dark">16 flavours · shaken to order</p>
+          <p class="eyebrow eyebrow--dark">16 flavours · extra toppings available</p>
           <h2 class="section-title" data-split>Milky Teas</h2>
         </div>
-        <p class="menu__prices"><span>Medium <b>GH₵60</b></span><span>Large <b>GH₵80</b></span></p>
+        <p class="menu__prices"><span>Medium <b>GH₵60</b></span><span>Large <b>GH₵80</b></span><span class="menu__extra">+ Toppings from <b>GH₵8</b></span></p>
       </div>
 
       <div class="shelf" id="shelf" aria-roledescription="carousel" aria-label="Milky tea flavours">
-        <div class="shelf__stage" id="shelfStage" aria-live="polite"><!-- drinks injected --></div>
+        <div class="shelf__viewport" id="shelfViewport"><div class="shelf__stage" id="shelfStage"><!-- drinks injected --></div></div>
         <div class="shelf__bar">
           <button class="shelf__arrow" type="button" id="shelfPrev" aria-label="Previous flavours"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
           <div class="shelf__dots" id="shelfDots" role="tablist" aria-label="Flavour pages"></div>
@@ -151,11 +151,6 @@
         <div class="bites__grid" id="biteGrid"><!-- bites injected --></div>
       </div>
 
-      <div class="toppings">
-        <h3>Extra toppings</h3>
-        <ul id="toppingList"></ul>
-        <p class="fine">Pick up to three when you add a drink.</p>
-      </div>
     </section>
 
     <!-- MOTION MENU (Ahyensode) -->

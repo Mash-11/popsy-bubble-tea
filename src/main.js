@@ -2,11 +2,11 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import Lenis from 'lenis';
-import { MENU, SIZES, DELIVERY_ZONES, BITES, TOPPINGS } from '../shared/store.js';
+import { MENU, SIZES, DELIVERY_ZONES, BITES } from '../shared/store.js';
 import { BRAND, REVIEWS, VIBES, AMBASSADOR, PRECIOUS_TIKTOKS, MOTION_MENU_VIDEO, MOTION_MENU_POSTER } from './content.js';
 import { $, $$, cedi, esc, api } from './ui.js';
-import { initCart, openSizePicker, setUser, addToCart } from './cart.js';
-import { cupSVG, biteSVG, hydrateCans, canImage } from './art.js';
+import { initCart, openSizePicker, setUser, addToCart, cartQty, changeQty } from './cart.js';
+import { cupSVG, biteSVG, hydrateCans } from './art.js';
 import { initJingle } from './jingle.js';
 import { initSite, openTrack } from './site.js';
 
@@ -15,20 +15,19 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isTouch = window.matchMedia('(hover: none)').matches;
 
 // ───────────────── content injection
-// ── the shelf: four floating cans at a time, like the hero
+// ── the shelf: four floating cans per page. All pages live side by side in one
+// track and slide with a single GPU transform, so paging never rebuilds the DOM.
 const PER_PAGE = 4;
 const PAGES = Math.ceil(MENU.length / PER_PAGE);
 let shelfPage = 0;
-let shelfBusy = false;
 
 function drinkHTML(p, i) {
-  return `<article class="drink" style="--c:${p.color};--a:${p.accent};--d:${(i % PER_PAGE) * -0.9}s" data-id="${p.id}">
+  return `<article class="drink" style="--c:${p.color};--a:${p.accent};--d:${(i % PER_PAGE) * -1.05}s" data-id="${p.id}">
     <button class="drink__hit" type="button" aria-label="Choose ${esc(p.name)}"></button>
     <div class="drink__stage" aria-hidden="true">
       <span class="drink__glow"></span>
       <span class="drink__pearl drink__pearl--a"></span><span class="drink__pearl drink__pearl--b"></span>
       <div class="drink__float"><div class="drink__can" data-can="${p.id}">${cupSVG(p)}</div></div>
-      <span class="drink__shadow"></span>
     </div>
     <div class="drink__info">
       ${p.tag ? `<span class="drink__tag">${esc(p.tag)}</span>` : ''}
@@ -39,9 +38,7 @@ function drinkHTML(p, i) {
   </article>`;
 }
 
-function shelfMarkup(page) {
-  return MENU.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE).map((p, i) => drinkHTML(p, page * PER_PAGE + i)).join('');
-}
+const pageX = (i = shelfPage) => -($('#shelfStage').children[i]?.offsetLeft || 0);
 
 function updateShelfUI() {
   const from = shelfPage * PER_PAGE + 1;
@@ -49,103 +46,120 @@ function updateShelfUI() {
   $('#shelfCount').textContent = `${String(from).padStart(2, '0')}–${String(to).padStart(2, '0')} of ${MENU.length}`;
   $$('#shelfDots button').forEach((d, i) => { d.classList.toggle('is-on', i === shelfPage); d.setAttribute('aria-selected', String(i === shelfPage)); });
   $('#shelfMore').firstChild.textContent = shelfPage === PAGES - 1 ? 'Start again ' : 'More flavours ';
-  // warm up the next page's renders
-  const n = (shelfPage + 1) % PAGES;
-  MENU.slice(n * PER_PAGE, n * PER_PAGE + PER_PAGE).forEach((p) => canImage(p));
+  $$('.shelf__page').forEach((pg, i) => { pg.inert = i !== shelfPage; pg.classList.toggle('is-on', i === shelfPage); });
 }
 
-function goShelf(next, dir = 1) {
-  next = (next + PAGES) % PAGES;
-  const stage = $('#shelfStage');
-  if (shelfBusy || next === shelfPage) { gsap.to(stage, { x: 0, duration: 0.7, ease: 'elastic.out(1, 0.55)' }); return; }
-  shelfBusy = true;
-  const old = $$('.drink', stage);
-  gsap.timeline({ onComplete: () => { shelfBusy = false; } })
-    .to(old, { x: -70 * dir, y: -24, opacity: 0, rotate: -6 * dir, duration: 0.32, stagger: 0.04, ease: 'power2.in' })
-    .add(() => {
-      shelfPage = next;
-      gsap.set(stage, { x: 0 });
-      stage.innerHTML = shelfMarkup(shelfPage);
-      hydrateCans(stage);
-      updateShelfUI();
-      gsap.from($$('.drink', stage), { x: 90 * dir, y: 40, opacity: 0, rotate: 8 * dir, duration: 0.95, stagger: 0.07, ease: 'elastic.out(1, 0.72)', clearProps: 'transform,opacity' });
-    });
+function goShelf(next, { velocity = 0 } = {}) {
+  shelfPage = (next + PAGES) % PAGES;
+  updateShelfUI();
+  gsap.to('#shelfStage', { x: pageX(), duration: Math.max(0.35, 0.6 - Math.abs(velocity) * 0.1), ease: 'power3.out', overwrite: true });
 }
 
-// drag the shelf sideways: follows the finger with rubber-band resistance, then springs
+// drag: the track follows the finger 1:1, resists past the first/last page, then glides into place
 function shelfDrag() {
-  const stage = $('#shelfStage');
-  let x0 = 0, y0 = 0, dx = 0, t0 = 0, dragging = false, decided = false, moved = false;
-  stage.addEventListener('pointerdown', (e) => {
+  const vp = $('#shelfViewport');
+  const track = $('#shelfStage');
+  let x0 = 0, y0 = 0, dx = 0, start = 0, lastX = 0, lastT = 0, vel = 0, dragging = false, decided = false, moved = false;
+  vp.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    x0 = e.clientX; y0 = e.clientY; dx = 0; t0 = performance.now(); dragging = true; decided = false; moved = false;
+    x0 = lastX = e.clientX; y0 = e.clientY; dx = 0; vel = 0; lastT = performance.now();
+    dragging = true; decided = false; moved = false;
+    start = gsap.getProperty(track, 'x');
   });
-  stage.addEventListener('pointermove', (e) => {
-    if (!dragging || shelfBusy) return;
+  vp.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
     const mx = e.clientX - x0;
     const my = e.clientY - y0;
     if (!decided) {
-      if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+      if (Math.abs(mx) < 6 && Math.abs(my) < 6) return;
       decided = true;
-      if (Math.abs(my) > Math.abs(mx)) { dragging = false; return; } // vertical: let the page scroll
-      stage.setPointerCapture?.(e.pointerId);
-      stage.classList.add('is-dragging');
+      if (Math.abs(my) > Math.abs(mx)) { dragging = false; return; } // vertical: page scrolls
+      vp.setPointerCapture?.(e.pointerId);
+      gsap.killTweensOf(track);
+      vp.classList.add('is-dragging');
     }
     moved = true;
+    const now = performance.now();
+    vel = (e.clientX - lastX) / Math.max(1, now - lastT);
+    lastX = e.clientX; lastT = now;
     dx = mx;
-    const lim = stage.clientWidth * 0.35;
-    const rubber = Math.sign(dx) * lim * (1 - 1 / (Math.abs(dx) / lim + 1));
-    gsap.set(stage, { x: rubber });
-    gsap.set($$('.drink', stage), { rotate: (i) => rubber * (i % 2 ? 0.03 : 0.018) });
+    let x = start + dx;
+    const min = pageX(PAGES - 1);
+    if (x > 0) x = x * 0.3; else if (x < min) x = min + (x - min) * 0.3; // edge resistance
+    gsap.set(track, { x });
   });
   const end = () => {
     if (!dragging) return;
     dragging = false;
-    stage.classList.remove('is-dragging');
-    const v = dx / Math.max(1, performance.now() - t0);
-    gsap.to($$('.drink', stage), { rotate: 0, duration: 0.9, ease: 'elastic.out(1, 0.45)' });
-    if (decided && (Math.abs(dx) > 70 || Math.abs(v) > 0.5)) goShelf(shelfPage + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
-    else gsap.to(stage, { x: 0, duration: 0.9, ease: 'elastic.out(1, 0.45)' });
+    vp.classList.remove('is-dragging');
+    if (!decided) return;
+    const w = track.clientWidth;
+    let next = shelfPage;
+    if (dx < -w * 0.18 || vel < -0.45) next = Math.min(PAGES - 1, shelfPage + 1);
+    else if (dx > w * 0.18 || vel > 0.45) next = Math.max(0, shelfPage - 1);
+    goShelf(next, { velocity: vel });
   };
-  stage.addEventListener('pointerup', end);
-  stage.addEventListener('pointercancel', end);
-  // a drag should not also open the drink
-  stage.addEventListener('click', (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  vp.addEventListener('pointerup', end);
+  vp.addEventListener('pointercancel', end);
+  vp.addEventListener('click', (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  window.addEventListener('resize', () => gsap.set(track, { x: pageX() }), { passive: true });
+}
+
+function biteHTML(b) {
+  return `<article class="bite" style="--c:${b.color};--a:${b.accent}" data-bite-card="${b.id}">
+      <div class="bite__art">${biteSVG(b)}</div>
+      <div class="bite__info"><h4>${esc(b.name)}</h4><p>${esc(b.tagline)}</p><b class="bite__price">${cedi(b.price)}</b></div>
+      <div class="step" data-step="${b.id}">
+        <button type="button" class="step__btn step__minus" data-bite="${b.id}" data-d="-1" aria-label="One less ${esc(b.name)}">−</button>
+        <span class="step__n" aria-live="polite">0</span>
+        <button type="button" class="step__btn step__plus" data-bite="${b.id}" data-d="1" aria-label="Add ${esc(b.name)}">+</button>
+      </div>
+    </article>`;
+}
+
+function syncBites() {
+  BITES.forEach((b) => {
+    const n = cartQty(b.id);
+    const step = $(`[data-step="${b.id}"]`);
+    if (!step) return;
+    const prev = Number(step.dataset.n || 0);
+    step.dataset.n = n;
+    step.classList.toggle('has-qty', n > 0);
+    const el = step.querySelector('.step__n');
+    el.textContent = n;
+    if (n !== prev && n > 0) gsap.fromTo(el, { scale: 0.6 }, { scale: 1, duration: 0.35, ease: 'back.out(3)' });
+  });
 }
 
 function renderMenu() {
-  const stage = $('#shelfStage');
-  stage.innerHTML = shelfMarkup(0);
+  const track = $('#shelfStage');
+  track.innerHTML = [...Array(PAGES)].map((_, pg) => `<div class="shelf__page">${MENU.slice(pg * PER_PAGE, pg * PER_PAGE + PER_PAGE).map((p, i) => drinkHTML(p, pg * PER_PAGE + i)).join('')}</div>`).join('');
   $('#shelfDots').innerHTML = [...Array(PAGES)].map((_, i) => `<button type="button" role="tab" aria-label="Flavours ${i * PER_PAGE + 1} to ${Math.min(MENU.length, i * PER_PAGE + PER_PAGE)}"></button>`).join('');
   updateShelfUI();
-  stage.addEventListener('click', (e) => {
+  track.addEventListener('click', (e) => {
     const d = e.target.closest('.drink');
     if (d) openSizePicker(d.dataset.id);
   });
-  $('#shelfMore').addEventListener('click', () => goShelf(shelfPage + 1, 1));
-  $('#shelfPrev').addEventListener('click', () => goShelf(shelfPage - 1, -1));
+  $('#shelfMore').addEventListener('click', () => goShelf(shelfPage + 1));
+  $('#shelfPrev').addEventListener('click', () => goShelf(shelfPage - 1));
   $('#shelfDots').addEventListener('click', (e) => {
     const b = e.target.closest('button');
-    if (!b) return;
-    const i = $$('#shelfDots button').indexOf(b);
-    goShelf(i, i > shelfPage ? 1 : -1);
+    if (b) goShelf($$('#shelfDots button').indexOf(b));
   });
   shelfDrag();
-  // render the 3D cans once the menu is close
-  new IntersectionObserver(([en], io) => { if (en.isIntersecting) { hydrateCans(stage); io.disconnect(); } }, { rootMargin: '700px 0px' }).observe(stage);
+  // render the 3D cans (all pages, quietly in the background) once the menu is close
+  new IntersectionObserver(([en], io) => { if (en.isIntersecting) { hydrateCans(track); io.disconnect(); } }, { rootMargin: '800px 0px' }).observe(track);
 
-  $('#biteGrid').innerHTML = BITES.map((b) => `<article class="bite" style="--c:${b.color};--a:${b.accent}">
-      <div class="bite__art">${biteSVG(b)}</div>
-      <div class="bite__info"><h4>${esc(b.name)}</h4><p>${esc(b.tagline)}</p></div>
-      <div class="bite__row"><b>${cedi(b.price)}</b><button class="bite__add" type="button" data-bite="${b.id}" aria-label="Add ${esc(b.name)} to cart">+</button></div>
-    </article>`).join('');
+  $('#biteGrid').innerHTML = BITES.map(biteHTML).join('');
   $('#biteGrid').addEventListener('click', (e) => {
     const b = e.target.closest('[data-bite]');
     if (!b) return;
-    gsap.fromTo(b, { scale: 0.8 }, { scale: 1, duration: 0.6, ease: 'elastic.out(1, 0.4)' });
-    addToCart(b.dataset.bite, 'each', 1);
+    const d = Number(b.dataset.d);
+    if (d > 0) addToCart(b.dataset.bite, 'each', 1);
+    else changeQty(b.dataset.bite, 'each', -1);
   });
-  $('#toppingList').innerHTML = TOPPINGS.map((t) => `<li>${esc(t.name)} <span>+${cedi(t.price)}</span></li>`).join('');
+  window.addEventListener('popsy:cart', syncBites);
+  syncBites();
 }
 
 function renderZones() {
@@ -402,7 +416,7 @@ function initReveals() {
   });
 
   // shelf drops in
-  gsap.from('#shelfStage .drink', { y: 90, opacity: 0, stagger: 0.08, duration: 1.1, ease: 'elastic.out(1, 0.75)', clearProps: 'transform,opacity', scrollTrigger: { trigger: '.shelf', start: 'top 80%', once: true } });
+  gsap.from('.shelf__page.is-on .drink', { y: 60, opacity: 0, stagger: 0.07, duration: 0.8, ease: 'power3.out', clearProps: 'transform,opacity', scrollTrigger: { trigger: '.shelf', start: 'top 80%', once: true } });
   gsap.from('.bite', { y: 50, opacity: 0, stagger: 0.06, duration: 0.8, ease: 'expo.out', clearProps: 'transform,opacity', scrollTrigger: { trigger: '.bites', start: 'top 85%', once: true } });
 
   // phones fan in
