@@ -153,7 +153,7 @@ export async function api(path, { method = 'GET', body } = {}) {
 const TS_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 let tsLoading;
 export function turnstile(container) {
-  if (!TS_KEY || !container) return { token: () => undefined, reset() {} };
+  if (!TS_KEY || !container) return { token: () => undefined, wait: async () => undefined, reset() {} };
   tsLoading ||= new Promise((resolve) => {
     const s = document.createElement('script');
     s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
@@ -163,17 +163,23 @@ export function turnstile(container) {
   });
   let widgetId;
   let current;
+  let waiters = [];
   tsLoading.then(() => {
     widgetId = window.turnstile.render(container, {
       sitekey: TS_KEY,
       appearance: 'interaction-only',
       theme: 'light',
-      callback: (t) => { current = t; },
+      callback: (t) => { current = t; waiters.forEach((fn) => fn(t)); waiters = []; },
       'expired-callback': () => { current = undefined; },
     });
   });
   return {
     token: () => current,
+    /** Resolves with a token once the check has passed (or undefined after `ms`). */
+    wait(ms = 8000) {
+      if (current) return Promise.resolve(current);
+      return new Promise((resolve) => { waiters.push(resolve); setTimeout(() => resolve(current), ms); });
+    },
     reset() { current = undefined; if (widgetId !== undefined) window.turnstile.reset(widgetId); },
   };
 }

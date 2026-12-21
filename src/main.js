@@ -8,6 +8,7 @@ import { $, $$, cedi, esc, api } from './ui.js';
 import { initCart, openSizePicker, setUser, addToCart, cartQty, changeQty } from './cart.js';
 import { cupSVG, biteSVG, hydrateCans } from './art.js';
 import { PHOTO_CANS } from './config.js';
+import { initAnatomy } from './anatomy.js';
 import { initJingle } from './jingle.js';
 import { initSite, openTrack } from './site.js';
 
@@ -555,6 +556,7 @@ initNav();
 initCursor();
 initMagnetic();
 initReveals();
+initAnatomy();
 
 Promise.all([loaderDone, heroReady]).then(([, { can }]) => {
   heroIntro(can);

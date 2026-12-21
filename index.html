@@ -63,13 +63,14 @@
 
   <!-- FULL-SCREEN MENU -->
   <div class="mmenu" id="mobileMenu" data-lenis-prevent hidden>
+    <div class="mmenu__bg" aria-hidden="true"></div>
     <nav class="mmenu__links" aria-label="Menu">
-      <a href="#menu"><span>01</span>Menu</a>
-      <a href="#reviews"><span>02</span>Reviews</a>
-      <a href="#ambassadors"><span>03</span>Ambassadors</a>
-      <a href="#about"><span>04</span>About</a>
-      <a href="#visit"><span>05</span>Visit us</a>
-      <a href="/account.html"><span>06</span>Account</a>
+      <a href="#menu"><span class="mmenu__in"><span class="mmenu__no">01</span>Menu</span></a>
+      <a href="#reviews"><span class="mmenu__in"><span class="mmenu__no">02</span>Reviews</span></a>
+      <a href="#ambassadors"><span class="mmenu__in"><span class="mmenu__no">03</span>Ambassadors</span></a>
+      <a href="#about"><span class="mmenu__in"><span class="mmenu__no">04</span>About</span></a>
+      <a href="#visit"><span class="mmenu__in"><span class="mmenu__no">05</span>Visit us</span></a>
+      <a href="/account.html"><span class="mmenu__in"><span class="mmenu__no">06</span>Account</span></a>
     </nav>
     <div class="mmenu__side">
       <p class="mmenu__status" data-open-text></p>
@@ -152,6 +153,36 @@
         <div class="bites__grid" id="biteGrid"><!-- bites injected --></div>
       </div>
 
+    </section>
+
+
+    <!-- INSIDE THE CAN: exploded view, then sketch-to-real -->
+    <section class="anatomy" id="inside" aria-labelledby="insideTitle">
+      <div class="anatomy__pin">
+        <header class="anatomy__head">
+          <p class="eyebrow">Inside every can</p>
+          <h2 class="anatomy__title" id="insideTitle">Five layers of <em>good</em>.</h2>
+          <p class="anatomy__hint">Keep scrolling</p>
+        </header>
+        <div class="anatomy__stage" id="anatomyStage">
+          <div class="anatomy__can" id="anatomyCan" aria-hidden="true"></div>
+          <ol class="anatomy__labels" id="anatomyLabels"></ol>
+        </div>
+      </div>
+      <div class="sketch">
+        <div class="sketch__copy">
+          <p class="eyebrow eyebrow--dark">From first sketch to first sip</p>
+          <h3 class="sketch__title">Drag to pour.</h3>
+          <p class="sketch__text">Every Popsy starts the same way: a clear can, a ring-pull lid, a scoop of boba. Then the milk tea and the brown sugar go in.</p>
+        </div>
+        <div class="sketch__frame" id="sketchFrame">
+          <img class="sketch__real" id="sketchReal" alt="A finished Brown Sugar Popsy can" loading="lazy" decoding="async" />
+          <div class="sketch__draw" id="sketchDraw"><img id="sketchImg" alt="" loading="lazy" decoding="async" /></div>
+          <div class="sketch__handle" id="sketchHandle" aria-hidden="true"><span></span></div>
+          <input class="sketch__range" id="sketchRange" type="range" min="0" max="100" value="62" aria-label="Compare the sketch with the finished can" />
+          <span class="sketch__tag sketch__tag--l">Sketch</span><span class="sketch__tag sketch__tag--r">Served</span>
+        </div>
+      </div>
     </section>
 
     <!-- MOTION MENU (Ahyensode) -->
@@ -453,6 +484,7 @@
       <form id="trackForm" class="track__form" novalidate>
         <label>Order number<input class="field" name="ref" placeholder="POP-..." required /></label>
         <label>Phone used on the order<input class="field" name="phone" type="tel" placeholder="024 123 4567" required /></label>
+        <div class="ts" id="tsTrack"></div>
         <p class="form-error" id="trackError" role="alert"></p>
         <button class="btn btn--yellow btn--block" type="submit">Find my order</button>
       </form>

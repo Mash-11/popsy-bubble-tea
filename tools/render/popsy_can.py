@@ -483,6 +483,86 @@ def stills(args):
         print('rendered', fid, flush=True)
 
 
+def parts_of(root):
+    parts = {'tea': [], 'pearls': [], 'shell': [], 'badge': [], 'lid': []}
+    for ob in root.children:
+        if ob.type != 'MESH' or ob.hide_render:
+            continue
+        mat = ob.data.materials[0].name if ob.data.materials else ''
+        key = {'Tea': 'tea', 'Pearl': 'pearls', 'PET': 'shell', 'Ink': 'badge', 'Alu': 'lid'}.get(mat.split('.')[0])
+        if key:
+            parts[key].append(ob)
+    return parts
+
+
+def layers(args):
+    """One transparent render per component (same camera as the stills) for the exploded view,
+    plus a line-drawing 'sketch' of the can for the before/after slider."""
+    fid = args.only or 'brown-sugar'
+    os.makedirs(args.out, exist_ok=True)
+    w, h = 840, 1792
+    for layer in (args.layers or 'sketch,tea,pearls,shell,badge,lid').split(','):
+        reset()
+        render_settings(w, h, args.samples, True)
+        can = build_can(fid, args.tex)
+        can.rotation_euler = (0, 0, -0.18)
+        studio_lights()
+        camera((0, -13.2, 1.15), (0, 0, 0.12), 100, w, h)
+        parts = parts_of(can)
+        if layer == 'sketch':
+            sc = bpy.context.scene
+            for ob in parts['badge']:
+                ob.hide_render = True
+            white = bpy.data.materials.new('white')
+            white.use_nodes = True
+            white.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (1, 1, 1, 1)
+            white.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 1
+            vl = sc.view_layers[0]
+            vl.material_override = white
+            # flat white fill (turned into transparency afterwards, see export_webp.py --sketch)
+            nt = white.node_tree
+            em = nt.nodes.new('ShaderNodeEmission')
+            em.inputs['Strength'].default_value = 1.0
+            nt.links.new(em.outputs['Emission'], nt.nodes['Material Output'].inputs['Surface'])
+            sc.view_settings.view_transform = 'Standard'
+            sc.view_settings.look = 'None'
+            sc.render.use_freestyle = True
+            sc.render.line_thickness_mode = 'ABSOLUTE'
+            fs = vl.freestyle_settings
+            vis = fs.linesets[0] if fs.linesets else fs.linesets.new('vis')
+            vis.select_by_visibility = True
+            vis.visibility = 'VISIBLE'
+            vis.linestyle = vis.linestyle or bpy.data.linestyles.new('vis')
+            vis.linestyle.color = (0.13, 0.07, 0.04)
+            vis.linestyle.thickness = 4.2
+            hid = fs.linesets.new('hidden')
+            hid.select_by_visibility = True
+            hid.visibility = 'HIDDEN'
+            hid.select_crease = hid.select_border = True
+            hid.linestyle = bpy.data.linestyles.new('hid')
+            hid.linestyle.color = (0.13, 0.07, 0.04)
+            hid.linestyle.alpha = 0.6
+            hid.linestyle.thickness = 2.2
+            sc.render.film_transparent = True
+            # flat white fill so only the drawing reads
+            sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 1.0
+            for ob in bpy.data.objects:
+                if ob.type == 'LIGHT':
+                    ob.hide_render = True
+        else:
+            for key, obs in parts.items():
+                for ob in obs:
+                    if key == layer:
+                        continue
+                    if layer == 'pearls' and key == 'tea':
+                        ob.is_holdout = True   # pearls only where they show past the tea
+                    else:
+                        ob.hide_render = True
+        bpy.context.scene.render.filepath = os.path.join(args.out, f'{layer}.png')
+        bpy.ops.render.render(write_still=True)
+        print('rendered layer', layer, flush=True)
+
+
 MOCKUPS = {
     # three cans lying side by side on warm paper, top-down, low sun from the left
     # three cans standing in front of a warm wall, low sun throwing long shadows (front view)
@@ -546,11 +626,13 @@ def mockup(args):
 if __name__ == '__main__':
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
     ap = argparse.ArgumentParser()
-    ap.add_argument('mode', choices=['stills', 'mockup'])
+    ap.add_argument('mode', choices=['stills', 'mockup', 'layers'])
     ap.add_argument('--tex', required=True)
     ap.add_argument('--out', required=True)
     ap.add_argument('--only', default='')
     ap.add_argument('--scene', default='row', choices=list(MOCKUPS))
     ap.add_argument('--paper', default='#ead8c0')
     ap.add_argument('--samples', type=int, default=128)
-    stills(a) if (a := ap.parse_args(argv)).mode == 'stills' else mockup(a)
+    ap.add_argument('--layers', default='')
+    a = ap.parse_args(argv)
+    {'stills': stills, 'mockup': mockup, 'layers': layers}[a.mode](a)

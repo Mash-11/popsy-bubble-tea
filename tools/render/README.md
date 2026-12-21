@@ -14,7 +14,7 @@ Photoreal Popsy cans made in Blender (Cycles), used by the hero, menu, drink she
 uv venv -p 3.11 .bpy && VIRTUAL_ENV=.bpy uv pip install bpy
 # textures live in tools/render/tex
 .bpy/bin/python tools/render/popsy_can.py stills --tex tools/render/tex --out /tmp/cans --samples 64
-python3 tools/render/export_webp.py /tmp/cans public/assets/cans
+python3 tools/render/export_webp.py /tmp/cans public/assets/cans/v3   # new folder per set, then bump CAN_SET in src/config.js
 .bpy/bin/python tools/render/popsy_can.py mockup --tex tools/render/tex --out /tmp/mock --scene row   # also: scatter, lineup
 ```
 

@@ -73,12 +73,31 @@ function renderLinks() {
 }
 
 // ── full-screen menu
+// One timeline played forwards and backwards, transforms and opacity only, so it
+// stays at 60fps on phones and never fights itself when tapped quickly.
 function initMenu() {
   const btn = $('#burger');
   const menu = $('#mobileMenu');
   if (!btn || !menu) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const bg = menu.querySelector('.mmenu__bg');
+  const words = menu.querySelectorAll('.mmenu__in');
+  const side = menu.querySelectorAll('.mmenu__side > *');
+  gsap.set(bg, { yPercent: -100 });
+  gsap.set(words, { yPercent: 110 });
+  gsap.set(side, { y: 16, opacity: 0 });
+  const tl = gsap.timeline({
+    paused: true,
+    defaults: { overwrite: 'auto' },
+    onReverseComplete: () => { menu.hidden = true; },
+  })
+    .to(bg, { yPercent: 0, duration: reduced ? 0.01 : 0.62, ease: 'expo.inOut' })
+    .to(words, { yPercent: 0, duration: reduced ? 0.01 : 0.8, stagger: 0.045, ease: 'expo.out' }, reduced ? 0 : 0.3)
+    .to(side, { y: 0, opacity: 1, duration: reduced ? 0.01 : 0.6, stagger: 0.06, ease: 'power3.out' }, reduced ? 0 : 0.45);
+
   let open = false;
   const set = (v) => {
+    if (v === open) return;
     open = v;
     btn.setAttribute('aria-expanded', String(v));
     btn.setAttribute('aria-label', v ? 'Close menu' : 'Open menu');
@@ -86,17 +105,16 @@ function initMenu() {
     if (v) {
       menu.hidden = false;
       window.__lenis?.stop();
-      gsap.fromTo(menu, { clipPath: 'circle(0% at 100% 0%)' }, { clipPath: 'circle(150% at 100% 0%)', duration: 0.7, ease: 'expo.inOut' });
-      gsap.from('.mmenu__links a', { yPercent: 120, opacity: 0, stagger: 0.05, duration: 0.8, ease: 'expo.out', delay: 0.2 });
-      gsap.from('.mmenu__side > *', { y: 20, opacity: 0, stagger: 0.06, duration: 0.6, delay: 0.4 });
+      tl.timeScale(1).play();
     } else {
       window.__lenis?.start();
-      gsap.to(menu, { clipPath: 'circle(0% at 100% 0%)', duration: 0.5, ease: 'expo.inOut', onComplete: () => { menu.hidden = true; } });
+      tl.timeScale(1.6).reverse(); // closing is quicker than opening, like iOS
     }
   };
   btn.addEventListener('click', () => set(!open));
   menu.addEventListener('click', (e) => { if (e.target.closest('a, [data-track]')) set(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) set(false); });
+  window.matchMedia('(min-width: 901px)').addEventListener('change', (m) => { if (m.matches) set(false); });
 }
 
 // ── reviews from customers
@@ -190,15 +208,18 @@ export function openTrack(ref = '', phone = '') {
   trackSheet.open();
   if (ref && phone) form.requestSubmit();
 }
+let trackTs;
 function initTrack() {
   trackSheet = overlay($('#trackSheet'));
+  trackTs = turnstile($('#tsTrack'));
   $$('[data-track]').forEach((b) => b.addEventListener('click', () => openTrack()));
   $('#trackForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.target.elements;
     $('#trackError').textContent = '';
     try {
-      const { order: o } = await api(`/api/orders?action=track&ref=${encodeURIComponent(f.ref.value.trim())}&phone=${encodeURIComponent(f.phone.value)}`);
+      const ts = await trackTs.wait();
+      const { order: o } = await api(`/api/orders?action=track&ref=${encodeURIComponent(f.ref.value.trim())}&phone=${encodeURIComponent(f.phone.value)}${ts ? `&ts=${encodeURIComponent(ts)}` : ''}`).finally(() => trackTs.reset());
       const idx = stepIndex[o.status] ?? -1;
       const cancelled = o.status === 'cancelled' || o.status === 'failed';
       $('#trackResult').innerHTML = `

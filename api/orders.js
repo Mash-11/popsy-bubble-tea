@@ -23,6 +23,7 @@ export default handler({
     if (!/^POP-[A-Z0-9]+$/.test(ref) || phone.length < 9) throw new HttpError(400, 'Enter your order number and phone number.');
     await db();
     await rateLimit(`track:${clientIp(req)}`, 30, 600);
+    await checkTurnstile(q.get('ts'), clientIp(req)); // stops bots guessing order numbers
     const o = await Order.findOne({ ref }).lean();
     if (!o || digits(o.customer?.phone) !== phone) throw new HttpError(404, "We couldn't find that order. Check the number and phone.");
     send(res, 200, {
