@@ -174,7 +174,7 @@ function shadowTexture() {
   return new THREE.CanvasTexture(c);
 }
 
-export function initCan(canvas, { color = '#7a4127', studio = false } = {}) {
+export function initCan(canvas, { color = '#7a4127', studio = false, hideCan = false } = {}) {
   const isSmall = window.matchMedia('(max-width: 760px)').matches;
   const lowPower = studio || isSmall || (navigator.hardwareConcurrency || 4) <= 4;
 
@@ -295,6 +295,8 @@ export function initCan(canvas, { color = '#7a4127', studio = false } = {}) {
   }
 
   const state = { scroll: 0, px: 0, py: 0, tx: 0, ty: 0, visible: true, intro: 0 };
+  // photo mode: the can itself is a rendered image, this scene only carries the floating pearls
+  if (hideCan) { can.visible = false; shadow.visible = false; state.intro = 1; }
 
   // Studio mode: no loop, no listeners. Renders still frames of the can in any flavour.
   if (studio) {

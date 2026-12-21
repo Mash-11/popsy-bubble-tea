@@ -7,6 +7,7 @@ import { BRAND, REVIEWS, VIBES, AMBASSADOR, PRECIOUS_TIKTOKS, MOTION_MENU_VIDEO,
 import { $, $$, cedi, esc, api } from './ui.js';
 import { initCart, openSizePicker, setUser, addToCart, cartQty, changeQty } from './cart.js';
 import { cupSVG, biteSVG, hydrateCans } from './art.js';
+import { PHOTO_CANS } from './config.js';
 import { initJingle } from './jingle.js';
 import { initSite, openTrack } from './site.js';
 
@@ -442,13 +443,24 @@ function initReveals() {
 async function initHero() {
   const canvas = $('#cupCanvas');
   let can = null;
-  try {
-    const { initCan } = await import('./can3d.js');
-    can = initCan(canvas, { color: MENU[0].color });
-  } catch (e) {
-    console.warn('3D disabled', e);
-    canvas.remove();
+  let pearls = null;
+  if (PHOTO_CANS) {
+    // photoreal can renders, with the live 3D pearls still floating over the type
+    const { initPhotoCan } = await import('./hero-can.js');
+    can = initPhotoCan($('#heroCan'));
+    import('./can3d.js').then(({ initCan }) => { pearls = initCan(canvas, { color: MENU[0].color, hideCan: true }); })
+      .catch(() => canvas.remove());
+  } else {
+    $('#heroCan')?.remove();
+    try {
+      const { initCan } = await import('./can3d.js');
+      can = initCan(canvas, { color: MENU[0].color });
+    } catch (e) {
+      console.warn('3D disabled', e);
+      canvas.remove();
+    }
   }
+  const flavour = (p) => (PHOTO_CANS ? can?.setFlavor(p) : can?.setFlavor(p.color));
 
   // cycle flavours in the hero
   let i = 0;
@@ -456,17 +468,17 @@ async function initHero() {
   const cycle = () => {
     i = (i + 1) % MENU.length;
     const p = MENU[i];
-    can?.setFlavor(p.color);
+    flavour(p);
     gsap.to(nameEl, { yPercent: -100, opacity: 0, duration: 0.3, onComplete: () => {
       nameEl.textContent = p.name;
       gsap.fromTo(nameEl, { yPercent: 100, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.4 });
     } });
   };
   const timer = setInterval(() => { if (!document.hidden && window.scrollY < window.innerHeight) cycle(); }, 2800);
-  window.addEventListener('popsy:flavor', (e) => can?.setFlavor(e.detail.color));
+  window.addEventListener('popsy:flavor', (e) => flavour(e.detail));
 
   if (can) {
-    ScrollTrigger.create({ trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true, onUpdate: (s) => can.setScroll(s.progress) });
+    ScrollTrigger.create({ trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true, onUpdate: (s) => { can.setScroll(s.progress); pearls?.setScroll(s.progress); } });
   }
   return { can, timer };
 }

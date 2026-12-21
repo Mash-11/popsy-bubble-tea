@@ -2,6 +2,7 @@
 // Drinks use still renders of the 3D Popsy can (made once in the browser, then cached),
 // with a light SVG can as the instant fallback. Bites use small illustrations.
 import { MENU, BITES } from '../shared/store.js';
+import { PHOTO_CANS, canPhoto } from './config.js';
 
 export function cupSVG(p) {
   const id = `g-${p.id}-${Math.random().toString(36).slice(2, 7)}`;
@@ -65,6 +66,7 @@ async function pump() {
 
 /** Resolves with a data URL of the 3D can in this flavour (or null if WebGL is off). */
 export function canImage(p) {
+  if (PHOTO_CANS) return Promise.resolve(canPhoto(p.id));
   if (cache.has(p.color)) return Promise.resolve(cache.get(p.color));
   return new Promise((resolve) => {
     if (!waiters.has(p.color)) waiters.set(p.color, []);
@@ -73,7 +75,7 @@ export function canImage(p) {
     pump();
   });
 }
-export const canImageNow = (p) => cache.get(p.color) || null;
+export const canImageNow = (p) => (PHOTO_CANS ? canPhoto(p.id) : cache.get(p.color) || null);
 
 /** Fill every [data-can] slot with the 3D render once it is ready. */
 export function hydrateCans(root = document) {

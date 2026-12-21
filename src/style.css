@@ -1110,3 +1110,17 @@ main, .footer { overflow-x: clip; }
   .sheet__panel, .sheet__panel--form, .drawer__panel { border-radius: 32px 32px 0 0; }
   .drawer__panel > .drawer__head { border-radius: 32px 32px 0 0; padding-top: 20px; }
 }
+
+/* ── round 8: photoreal hero can (Blender renders) ───────────────────────── */
+.hero__can { position: absolute; inset: 0; z-index: 2; pointer-events: none; display: grid; place-items: center; }
+.hero__can-tilt { position: relative; height: 82%; aspect-ratio: 840 / 1792; transform-origin: 50% 60%; will-change: transform; transform: translateY(90vh) scale(.6); }
+.hero__can-bob { position: absolute; inset: 0; }
+.hero__can-bob::after { /* contact shadow under the floating can */
+  content: ''; position: absolute; left: 22%; right: 22%; bottom: -1%; height: 5%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0,0,0,.45), transparent); filter: blur(6px); z-index: -1; }
+.hero__can-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; user-select: none; }
+.hero__can-img.is-on { opacity: 1; }
+@media (max-width: 700px) {
+  .hero__can { top: 4.5rem; height: 58%; bottom: auto; }
+  .hero__can-tilt { height: 76%; }
+}
