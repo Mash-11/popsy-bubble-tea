@@ -169,19 +169,26 @@ function renderZones() {
 // Videos only load if the file exists, so empty slots fall back to a styled placeholder.
 function attachVideo(video, src, { onReady, onMissing } = {}) {
   if (!src) { onMissing?.(); return; } // no clip yet: keep the photo/poster
-  video.addEventListener('loadeddata', () => { video.dataset.ready = '1'; onReady?.(); }, { once: true });
+  // iOS never preloads video data, so treat metadata or the first frame playing as "ready"
+  video.muted = true;
+  video.defaultMuted = true;
+  video.playsInline = true;
+  video.setAttribute('playsinline', '');
+  let done = false;
+  const ready = () => { if (done) return; done = true; video.dataset.ready = '1'; onReady?.(); };
+  ['loadedmetadata', 'loadeddata', 'playing'].forEach((ev) => video.addEventListener(ev, ready, { once: true }));
   video.addEventListener('error', () => onMissing?.(), { once: true });
-  video.src = src;
   video.preload = 'metadata';
+  video.src = src;
 }
 
 function autoplayWhenVisible(videos) {
   const io = new IntersectionObserver((entries) => {
     entries.forEach(({ target, isIntersecting }) => {
-      if (isIntersecting && target.dataset.ready) target.play().catch(() => {});
+      if (isIntersecting && target.src) target.play().catch(() => {});
       else target.pause();
     });
-  }, { threshold: 0.35 });
+  }, { threshold: 0.25 });
   videos.forEach((v) => io.observe(v));
 }
 

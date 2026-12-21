@@ -128,7 +128,7 @@ function showStep(s) {
   form.hidden = s !== 'checkout';
   $('#momoWait').hidden = s !== 'momo';
   $('.drawer__foot').hidden = s === 'momo';
-  $('#backToCart').hidden = s !== 'checkout';
+  $('#drawerBack').hidden = s !== 'checkout';
   $('#drawerTitle').textContent = s === 'cart' ? 'Your cart' : s === 'momo' ? 'Approve payment' : 'Delivery details';
   render();
 }
@@ -433,7 +433,7 @@ export function initCart() {
       if (!window.matchMedia('(hover: none)').matches) form.elements.name.focus({ preventScroll: true });
     } else submit();
   });
-  $('#backToCart').addEventListener('click', () => showStep('cart'));
+  $('#drawerBack').addEventListener('click', () => showStep('cart'));
   $('#momoCancel').addEventListener('click', () => { stopMomo(); showStep('checkout'); });
   $('#momoOtp').addEventListener('submit', async (e) => {
     e.preventDefault();

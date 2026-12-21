@@ -1039,3 +1039,74 @@ main, .footer { overflow-x: clip; }
 .checkout .paymethod__opt input[type='radio']:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
 .nav__logo img { width: auto; height: 50px; aspect-ratio: 1; object-fit: contain; box-shadow: 0 4px 12px -6px rgba(0,0,0,.45); }
 @media (max-width: 640px) { .nav__logo img { height: 42px; } }
+
+/* ───────── round 7: one geometry system ─────────
+   Nested shapes are concentric: inner radius = outer radius − padding.
+   Pills hold circles; cards use 24/16/8 spacing. */
+:root { --pad: 8px; --pill: 999px; }
+
+/* drawer header: iOS-style back chevron, title, clear, close — all 40px */
+.drawer__head { min-height: 64px; padding: 12px 16px; gap: 8px; }
+.drawer__head h3 { margin: 0 auto 0 4px; line-height: 1; }
+.drawer__back, .drawer__head .sheet__x { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(34,17,11,.07); color: inherit; font-size: 1.35rem; line-height: 1; padding: 0; }
+.drawer__back:active, .sheet__x:active { transform: scale(.92); }
+.drawer__clear { height: 40px; padding: 0 14px; border-radius: var(--pill); text-decoration: none; background: rgba(34,17,11,.07); opacity: 1; font-size: .82rem; }
+.drawer__clear:hover { background: rgba(232,50,30,.12); color: var(--red); }
+
+/* added-to-cart pill: 56px tall pill, 6px inset, 44px circular thumb, 44px pill button */
+.island { height: 56px; padding: 6px; gap: 10px; border-radius: 28px; }
+.island .thumb { width: 44px; height: 44px; border-radius: 50%; }
+.island__btn { height: 44px; padding: 0 16px; border-radius: 22px; display: grid; place-items: center; }
+.island__txt { padding-right: 2px; }
+
+/* checkout summary: pill row, circular thumbs, pill edit button */
+.summary { padding: 8px 8px 8px 8px; border-radius: 30px; gap: 12px; }
+.summary__thumbs .thumb, .summary__more { width: 44px; height: 44px; border-radius: 50%; }
+.summary__edit { height: 44px; padding: 0 16px; border-radius: 22px; }
+
+/* cart lines: 24px card, 8px inset, 16px thumb corners; steppers are pills of circles */
+.cart__line { padding: 8px; border-radius: 24px; gap: 12px; grid-template-columns: 64px minmax(0, 1fr) auto; }
+.cart__line > .thumb { width: 64px; height: 64px; border-radius: 16px; }
+.cart__ctrl { padding: 4px; gap: 4px; border-radius: var(--pill); }
+.cart__ctrl button { width: 32px; height: 32px; border-radius: 50%; }
+
+/* bites: same card as cart lines */
+.bite { padding: 8px 12px 8px 8px; border-radius: 24px; gap: 12px; column-gap: 12px; }
+.bite__art { width: 64px; height: 64px; border-radius: 16px; }
+.bite__art svg { width: 48px; height: 48px; }
+.step { height: 40px; padding: 0; border-radius: 20px; }
+.step__btn { width: 40px; height: 40px; border-radius: 50%; }
+@media (max-width: 640px) {
+  .bite { grid-template-columns: 64px minmax(0, 1fr) auto; }
+  .bite__art { width: 64px; height: 64px; }
+  .step, .step__btn { height: 40px; } .step__btn { width: 40px; }
+}
+
+/* payment options and inputs share one 16px radius; the MoMo panel wraps its input concentrically */
+.checkout input, .checkout select, .checkout textarea, .promo__btn { border-radius: 16px; }
+.paymethod__opt { border-radius: 20px; }
+.momo { padding: 8px; border-radius: 24px; }
+.momo > :first-child { padding: 4px 8px 0; }
+.momo__net { right: 8px; height: 32px; display: grid; place-items: center; padding: 0 12px; border-radius: 16px; }
+
+/* drink sheet: hero sits concentric inside the sheet */
+.sheet__panel--size { padding: 16px 16px 20px; border-radius: 32px; }
+.pick__hero { border-radius: 20px; margin: 0; }
+.sheet__panel--size h3, .sheet__panel--size .size__tag, .pick__group, .pick__foot { margin-inline: 8px; }
+.size__opt { border-radius: 20px; }
+.top { border-radius: var(--pill); min-height: 40px; }
+.pick__foot .qty { height: 52px; padding: 6px; gap: 12px; border-radius: 26px; }
+.pick__foot .qty button { width: 40px; height: 40px; border-radius: 50%; }
+.pick__add { height: 52px; min-height: 52px; border-radius: 26px; }
+@media (max-width: 640px) {
+  .sheet__panel--size { padding: 24px 12px calc(16px + env(safe-area-inset-bottom)); border-radius: 32px 32px 0 0; }
+  .sheet__panel--size .sheet__x { top: 20px; right: 20px; }
+}
+.sheet__panel--size .sheet__x { top: 24px; right: 24px; background: rgba(255,255,255,.7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+
+/* drawer footer: one 52px pill button */
+.drawer__foot .btn--block { height: 52px; min-height: 52px; border-radius: 26px; }
+@media (max-width: 640px) {
+  .sheet__panel, .sheet__panel--form, .drawer__panel { border-radius: 32px 32px 0 0; }
+  .drawer__panel > .drawer__head { border-radius: 32px 32px 0 0; padding-top: 20px; }
+}
