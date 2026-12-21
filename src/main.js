@@ -3,7 +3,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import Lenis from 'lenis';
 import { MENU, SIZES, DELIVERY_ZONES, PASTRIES, TOPPINGS } from '../shared/store.js';
-import { BRAND, REVIEWS, VIBES, AMBASSADOR, MOTION_MENU_VIDEO, MOTION_MENU_POSTER } from './content.js';
+import { BRAND, REVIEWS, VIBES, AMBASSADOR, PRECIOUS_TIKTOKS, MOTION_MENU_VIDEO, MOTION_MENU_POSTER } from './content.js';
 import { $, $$, cedi, esc, api } from './ui.js';
 import { initCart, openSizePicker, setUser } from './cart.js';
 import { initJingle } from './jingle.js';
@@ -87,12 +87,22 @@ function autoplayWhenVisible(videos) {
   videos.forEach((v) => io.observe(v));
 }
 
+// TikTok's own player: plays in place, sound on tap.
+const tiktokPlayer = (id, title) => `<iframe src="https://www.tiktok.com/player/v1/${encodeURIComponent(id)}?controls=1&progress_bar=1&play_button=1&volume_control=1&fullscreen_button=1&music_info=0&description=0&rel=0&native_context_menu=0&closed_caption=0" title="${esc(title)}" loading="lazy" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+
+function renderPreciousReel() {
+  const rail = $('#preciousRail');
+  if (!rail) return;
+  rail.innerHTML = PRECIOUS_TIKTOKS.map((t) => `<figure class="phone phone--tiktok">${tiktokPlayer(t.id, `Precious Cunningham: ${t.caption}`)}
+      <a class="phone__open" href="https://www.tiktok.com/@precious.cunningham/video/${t.id}" target="_blank" rel="noopener">${esc(t.caption)} · ${esc(t.views)} views ↗</a></figure>`).join('');
+}
+
 function renderReviews() {
   const rail = $('#reviewsRail');
   rail.innerHTML = REVIEWS.map((r, i) => {
     const media = r.type === 'tiktok'
-      ? `<iframe src="https://www.tiktok.com/player/v1/${encodeURIComponent(r.id)}?controls=1&progress_bar=1&play_button=1&volume_control=1&fullscreen_button=1&music_info=0&description=0&rel=0&native_context_menu=0&closed_caption=0" title="TikTok review by ${esc(r.creator)}" loading="lazy" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
-         <a class="phone__open" href="${esc(r.link)}" target="_blank" rel="noopener">Open on TikTok ↗</a>`
+      ? `${tiktokPlayer(r.id, `TikTok review by ${r.creator}`)}
+         <a class="phone__open" href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.handle)} ↗</a>`
       : `<a class="phone__ph" href="${esc(r.link || BRAND.socials.tiktok)}" target="_blank" rel="noopener"><span class="phone__play" aria-hidden="true"></span><b>${esc(r.caption)}</b><small>Watch on TikTok</small></a>
          <video muted loop playsinline data-review="${i}"></video>
          <button class="phone__sound" type="button" aria-label="Unmute" hidden>🔇</button>`;
@@ -414,6 +424,7 @@ async function initAuthNav() {
 renderMenu();
 renderZones();
 renderReviews();
+renderPreciousReel();
 renderPrecious();
 renderVibes();
 renderMotionMenu();

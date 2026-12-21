@@ -51,9 +51,21 @@ export const AMBASSADOR = {
 // The id is the long number at the end of a TikTok video URL.
 // The handles below came from TikTok search results for Popsy. Paste the real video ids or mp4s.
 export const REVIEWS = [
-  { type: 'tiktok', id: '7479380047279787269', creator: 'Miss Luuu', handle: '@miss_luuu', caption: 'A new boba spot in Kumasi? Honest review 🧋', link: 'https://www.tiktok.com/@miss_luuu/video/7479380047279787269' },
-  { type: 'tiktok', id: '7483640374855060741', creator: 'Nana Achiaa', handle: '@nanaachiaa22110', caption: 'Best boba on KNUST campus so far 📍 Afrifa Junction', link: 'https://www.tiktok.com/@nanaachiaa22110/video/7483640374855060741' },
+  { type: 'tiktok', id: '7479380047279787269', creator: 'Miss Luuu', handle: '@miss_luuu', caption: 'A new boba spot in Kumasi? Honest review', link: 'https://www.tiktok.com/@miss_luuu/video/7479380047279787269' },
+  { type: 'tiktok', id: '7483640374855060741', creator: 'Nana Achiaa', handle: '@nanaachiaa22110', caption: 'Best boba on KNUST campus so far', link: 'https://www.tiktok.com/@nanaachiaa22110/video/7483640374855060741' },
+  { type: 'tiktok', id: '7704703046797905172', creator: 'Precious Cunningham', handle: '@precious.cunningham', caption: 'Popsy run with Maxi Billion', link: 'https://www.tiktok.com/@precious.cunningham/video/7704703046797905172' },
   { type: 'tiktok', id: '7491994953665498374', creator: 'Marilyn', handle: '@marilyn832', caption: 'Best and affordable boba spots in Kumasi', link: 'https://www.tiktok.com/@marilyn832/video/7491994953665498374' },
+  { type: 'tiktok', id: '7712119014905941268', creator: 'POPSY BOBA', handle: '@popsybubbletea', caption: 'Easy to k*dnap anyone with these flavours', link: 'https://www.tiktok.com/@popsybubbletea/video/7712119014905941268' },
+  { type: 'tiktok', id: '7715559337325825301', creator: 'POPSY BOBA', handle: '@popsybubbletea', caption: 'Kckcctc or boba?', link: 'https://www.tiktok.com/@popsybubbletea/video/7715559337325825301' },
+];
+
+// Precious Cunningham's own Popsy TikToks, newest first.
+export const PRECIOUS_TIKTOKS = [
+  { id: '7711390526431350036', caption: 'Wdym I’m all over campus?', views: '137.6K' },
+  { id: '7711755084916460821', caption: 'From customer to the face of the brand', views: '25.9K' },
+  { id: '7717324115136417076', caption: 'The boba makes me speak different languages', views: '5K' },
+  { id: '7713983357289303302', caption: 'How many have you tried so far?', views: '9.4K' },
+  { id: '7702440936332217620', caption: 'How should we do the giveaways?', views: '10.3K' },
 ];
 
 // "Vibes" reel: the shop's own Instagram videos.

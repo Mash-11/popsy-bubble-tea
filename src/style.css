@@ -607,3 +607,11 @@ textarea.field { resize: vertical; }
 .card__cup { height: 100%; width: auto; max-width: none; aspect-ratio: auto; display: flex; justify-content: center; }
 .card__cup svg { height: 100%; width: auto; }
 .card--light { color: var(--dark); } .card--light .card__add { background: var(--dark); color: var(--cream); } .card--light .card__tagline { opacity: .8; }
+/* Precious TikTok reel */
+.precious__reel { grid-column: 1 / -1; margin-top: clamp(2rem, 5vw, 4rem); }
+.precious__reelhead { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.precious__reelhead h3 { font-family: var(--display); font-weight: 900; text-transform: uppercase; font-size: clamp(1.1rem, 2.4vw, 1.6rem); margin: 0; }
+.precious__reelhead a { display: inline-flex; align-items: center; gap: .4rem; color: var(--yellow); font-weight: 700; text-decoration: none; }
+.precious__rail { padding: 2rem 0 4rem; }
+.precious__rail .phone:nth-child(even) { transform: none; }
+.phone--tiktok .phone__open { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
