@@ -215,7 +215,38 @@ function initTrack() {
   });
 }
 
+// highlight the header link for the section on screen
+function initScrollSpy() {
+  const links = $$('.nav__links a[href^="#"]');
+  const map = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
+  const seen = new Map();
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => seen.set(e.target.id, e.isIntersecting ? e.intersectionRatio : 0));
+    let best = null; let max = 0;
+    seen.forEach((r, id) => { if (r > max) { max = r; best = id; } });
+    links.forEach((a) => a.classList.toggle('is-active', !!best && map.get(best) === a));
+  }, { rootMargin: '-35% 0px -55% 0px', threshold: [0, 0.01, 0.5, 1] });
+  map.forEach((_, id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+}
+
+// keep the giant footer wordmark inside the viewport at any width
+function fitFooterWord() {
+  const box = $('.footer__word');
+  const word = box?.firstElementChild;
+  if (!word) return;
+  const fit = () => {
+    box.style.fontSize = '100px';
+    const ratio = (box.clientWidth * 0.96) / word.scrollWidth;
+    box.style.fontSize = `${Math.floor(100 * ratio)}px`;
+  };
+  fit();
+  document.fonts?.ready.then(fit);
+  window.addEventListener('resize', fit, { passive: true });
+}
+
 export function initSite() {
+  initScrollSpy();
+  fitFooterWord();
   renderStatus();
   setInterval(renderStatus, 60_000);
   renderHours();

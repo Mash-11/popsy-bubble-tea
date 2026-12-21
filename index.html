@@ -40,7 +40,7 @@
       <nav class="nav__links" aria-label="Main">
         <a href="#menu">Menu</a>
         <a href="#reviews">Reviews</a>
-        <a href="#precious">Precious</a>
+        <a href="#ambassadors">Ambassadors</a>
         <a href="#about">About</a>
         <a href="#visit">Visit us</a>
       </nav>
@@ -66,7 +66,7 @@
     <nav class="mmenu__links" aria-label="Menu">
       <a href="#menu"><span>01</span>Menu</a>
       <a href="#reviews"><span>02</span>Reviews</a>
-      <a href="#precious"><span>03</span>Precious</a>
+      <a href="#ambassadors"><span>03</span>Ambassadors</a>
       <a href="#about"><span>04</span>About</a>
       <a href="#visit"><span>05</span>Visit us</a>
       <a href="/account.html"><span>06</span>Account</a>
@@ -108,7 +108,7 @@
     </div>
 
     <!-- ABOUT / STATEMENT -->
-    <section class="statement" id="about">
+    <section class="statement" id="story">
       <p class="statement__text" data-words>Popsy is where KNUST comes to <em>sip</em>, <em>smile</em> and <em>repeat</em>. Every cup is shaken to order, loaded with pearls and made to be filmed, from lunch till 5am.</p>
       <div class="statement__stats">
         <div><strong data-count="16">0</strong><span>Milky tea flavours</span></div>
@@ -178,7 +178,7 @@
     </section>
 
     <!-- PRECIOUS -->
-    <section class="precious" id="precious">
+    <section class="precious" id="ambassadors">
       <div class="precious__media" data-reveal>
         <div class="precious__phone" id="preciousPhone">
           <video id="preciousVideo" muted loop playsinline preload="none"></video>
@@ -187,14 +187,14 @@
         <div class="precious__badge">Face of Popsy</div>
       </div>
       <div class="precious__copy">
-        <p class="eyebrow" data-reveal>Meet the face of the brand</p>
+        <p class="eyebrow" data-reveal>Popsy Ambassador · Face of the brand</p>
         <h2 class="precious__name" data-split>Precious Cunningham</h2>
         <blockquote class="precious__quote" id="preciousQuote" data-reveal></blockquote>
         <a class="btn btn--yellow magnetic" id="preciousCta" href="#menu" data-reveal>Order her pick</a>
         <p class="precious__credit" data-reveal>Photography by <a id="preciousCredit" href="#" target="_blank" rel="noopener"></a></p>
       </div>
       <div class="precious__reel">
-        <div class="precious__reelhead"><h3>Precious x Popsy on TikTok</h3><a href="https://www.tiktok.com/@precious.cunningham" target="_blank" rel="noopener"><span data-icon="tiktok"></span> @precious.cunningham</a></div>
+        <div class="precious__reelhead"><h3>Precious x Popsy on TikTok</h3><a class="tt-glitch" href="https://www.tiktok.com/@precious.cunningham" target="_blank" rel="noopener"><span data-icon="tiktok"></span> @precious.cunningham</a></div>
         <div class="reviews__rail precious__rail" id="preciousRail"></div>
       </div>
     </section>
@@ -271,10 +271,24 @@
       <div class="footer__grid">
         <div><h4>Visit</h4><p id="footLocation"></p><p id="footHours"></p></div>
         <div><h4>Talk to us</h4><p><a id="footWhatsapp" href="#" target="_blank" rel="noopener">WhatsApp</a></p><p><a id="footPhone" href="#"></a></p><p><a id="footEmail" href="#"></a></p></div>
+        <div><h4>Quick links</h4><ul class="footer__links">
+          <li><a href="#menu">Menu</a></li>
+          <li><a href="#reviews">Reviews</a></li>
+          <li><a href="#ambassadors">Ambassadors</a></li>
+          <li><a href="#about">About us</a></li>
+          <li><a href="#visit">Find the shop</a></li>
+          <li><a href="#delivery">Delivery areas</a></li>
+        </ul></div>
+        <div><h4>Help</h4><ul class="footer__links">
+          <li><button type="button" data-track>Track your order</button></li>
+          <li><button type="button" data-feedback="review">Write a review</button></li>
+          <li><button type="button" data-feedback="complaint">Report a problem</button></li>
+          <li><a href="/account.html">My account</a></li>
+        </ul></div>
         <div><h4>Follow</h4><div class="socials" data-socials></div></div>
       </div>
-      <div class="footer__word" aria-hidden="true">POPSY</div>
-      <p class="footer__legal">© <span id="year"></span> Popsy Bubble Tea · Sip, Smile, Repeat</p>
+      <div class="footer__word" aria-hidden="true"><span>POPSY</span></div>
+      <div class="footer__legal"><p>© <span id="year"></span> Popsy Bubble Tea · Sip, Smile, Repeat</p><a href="#top" class="footer__top">Back to top ↑</a></div>
     </footer>
   </main>
 
@@ -401,7 +415,7 @@
     </div>
   </div>
 
-  <a class="wa-float" href="#" data-wa target="_blank" rel="noopener" aria-label="Chat with Popsy on WhatsApp"><span data-icon="whatsapp"></span></a>
+  <a class="wa-float" href="#" data-wa target="_blank" rel="noopener" aria-label="Order on WhatsApp"><span class="wa-float__ic"><span data-icon="whatsapp"></span></span><span class="wa-float__txt"><b>Order on WhatsApp</b><small>We reply in minutes</small></span></a>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
