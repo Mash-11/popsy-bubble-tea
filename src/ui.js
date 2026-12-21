@@ -76,6 +76,7 @@ export function turnstile(container) {
     widgetId = window.turnstile.render(container, {
       sitekey: TS_KEY,
       appearance: 'interaction-only',
+      theme: 'light',
       callback: (t) => { current = t; },
       'expired-callback': () => { current = undefined; },
     });
