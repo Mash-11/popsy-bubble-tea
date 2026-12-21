@@ -33,9 +33,16 @@ function cupSVG(p) {
   </svg>`;
 }
 
+// light card colours get dark text so names and prices stay readable
+function isLight(hex) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4;
+}
+
 function renderMenu() {
   $('#menuTrack').innerHTML = MENU.map((p, i) => `
-    <article class="card" style="--c:${p.color};--a:${p.accent}" data-id="${p.id}" data-cursor="Add" tabindex="0" role="button" aria-label="Add ${esc(p.name)} to cart">
+    <article class="card ${isLight(p.color) ? 'card--light' : ''}" style="--c:${p.color};--a:${p.accent}" data-id="${p.id}" data-cursor="Add" tabindex="0" role="button" aria-label="Add ${esc(p.name)} to cart">
       <span class="card__num">${String(i + 1).padStart(2, '0')}</span>
       ${p.tag ? `<span class="card__tag">${esc(p.tag)}</span>` : ''}
       <div class="card__art"><div class="card__cup">${cupSVG(p)}</div></div>
@@ -63,6 +70,7 @@ function renderZones() {
 
 // Videos only load if the file exists, so empty slots fall back to a styled placeholder.
 function attachVideo(video, src, { onReady, onMissing } = {}) {
+  if (!src) { onMissing?.(); return; } // no clip yet: keep the photo/poster
   video.addEventListener('loadeddata', () => { video.dataset.ready = '1'; onReady?.(); }, { once: true });
   video.addEventListener('error', () => onMissing?.(), { once: true });
   video.src = src;
@@ -83,11 +91,12 @@ function renderReviews() {
   const rail = $('#reviewsRail');
   rail.innerHTML = REVIEWS.map((r, i) => {
     const media = r.type === 'tiktok'
-      ? `<iframe src="https://www.tiktok.com/embed/v2/${encodeURIComponent(r.id)}?autoplay=0" title="TikTok review by ${esc(r.creator)}" loading="lazy" allow="encrypted-media; fullscreen" allowfullscreen></iframe>`
+      ? `<iframe src="https://www.tiktok.com/player/v1/${encodeURIComponent(r.id)}?controls=1&progress_bar=1&play_button=1&volume_control=1&fullscreen_button=1&music_info=0&description=0&rel=0&native_context_menu=0&closed_caption=0" title="TikTok review by ${esc(r.creator)}" loading="lazy" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
+         <a class="phone__open" href="${esc(r.link)}" target="_blank" rel="noopener">Open on TikTok ↗</a>`
       : `<a class="phone__ph" href="${esc(r.link || BRAND.socials.tiktok)}" target="_blank" rel="noopener"><span class="phone__play" aria-hidden="true"></span><b>${esc(r.caption)}</b><small>Watch on TikTok</small></a>
          <video muted loop playsinline data-review="${i}"></video>
          <button class="phone__sound" type="button" aria-label="Unmute" hidden>🔇</button>`;
-    return `<figure class="phone">${media}
+    return `<figure class="phone ${r.type === 'tiktok' ? 'phone--tiktok' : ''}">${media}
       <figcaption class="phone__meta"><b>${esc(r.creator)} <span>${esc(r.handle)}</span></b><span>${esc(r.caption)}</span></figcaption>
     </figure>`;
   }).join('');
@@ -300,10 +309,10 @@ function initReveals() {
     const dist = () => track.scrollWidth - window.innerWidth;
     gsap.to(track, {
       x: () => -dist(), ease: 'none',
-      scrollTrigger: { trigger: '.menu__viewport', start: 'center center', end: () => `+=${dist()}`, pin: '.menu', scrub: 1, invalidateOnRefresh: true, anticipatePin: 1 },
+      scrollTrigger: { trigger: '.menu__viewport', start: 'center center', end: () => `+=${dist()}`, pin: true, scrub: 1, invalidateOnRefresh: true, anticipatePin: 1 },
     });
   });
-  gsap.from('.card', { y: 120, opacity: 0, rotate: 4, stagger: 0.06, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: '.menu', start: 'top 70%' } });
+  gsap.from('.card', { y: 80, opacity: 0, stagger: 0.05, duration: 0.9, ease: 'expo.out', clearProps: 'transform,opacity', scrollTrigger: { trigger: '.menu', start: 'top 75%', once: true } });
 
   // phones fan in
   gsap.from('.phone', { y: 160, rotate: (i) => (i % 2 ? 6 : -6), opacity: 0, stagger: 0.08, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: '#reviews', start: 'top 70%' } });

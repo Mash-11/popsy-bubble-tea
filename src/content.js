@@ -37,7 +37,7 @@ export const MOTION_MENU_POSTER = '/assets/img/motion-poster.jpg';
 export const AMBASSADOR = {
   name: 'Precious Cunningham',
   title: 'The face of Popsy',
-  video: '/assets/video/precious.mp4', // optional vertical clip; the photo carousel shows until it exists
+  video: '', // optional vertical clip (e.g. /assets/video/precious.mp4); the photo carousel shows until it exists
   photos: [1, 2, 3, 4, 5, 6].map((n) => `/assets/img/precious-${n}.webp`),
   quote: 'Good taste deserves a good shot.',
   favourite: 'chocolate', // the drink in her shoot (looks like chocolate/caramel): confirm
@@ -51,18 +51,15 @@ export const AMBASSADOR = {
 // The id is the long number at the end of a TikTok video URL.
 // The handles below came from TikTok search results for Popsy. Paste the real video ids or mp4s.
 export const REVIEWS = [
-  { type: 'video', src: '/assets/video/review-1.mp4', creator: 'Lonestarr', handle: '@the_lonestarrr', caption: 'Popsy Bubble Tea, Ayeduase 📌' },
-  { type: 'video', src: '/assets/video/review-2.mp4', creator: 'Ewurama', handle: '@ewurama', caption: 'Popsy bubble tea 📍 Afrifa Junction' },
-  { type: 'video', src: '/assets/video/review-3.mp4', creator: 'Mandy', handle: '@mandy', caption: '3am boba hunt in Kumasi 🤭' },
-  { type: 'video', src: '/assets/video/review-4.mp4', creator: 'POPSY BOBA', handle: '@popsybubbletea', caption: 'POV: how to kidnap a Popsy lover' },
-  { type: 'video', src: '/assets/video/review-5.mp4', creator: 'POPSY BOBA', handle: '@popsybubbletea', caption: 'When you let that one friend take a sip' },
-  { type: 'video', src: '/assets/video/review-6.mp4', creator: 'Popsy Bubble Tea', handle: '@popsybubbletea', caption: 'Still serving the best boba in town' },
+  { type: 'tiktok', id: '7479380047279787269', creator: 'Miss Luuu', handle: '@miss_luuu', caption: 'A new boba spot in Kumasi? Honest review 🧋', link: 'https://www.tiktok.com/@miss_luuu/video/7479380047279787269' },
+  { type: 'tiktok', id: '7483640374855060741', creator: 'Nana Achiaa', handle: '@nanaachiaa22110', caption: 'Best boba on KNUST campus so far 📍 Afrifa Junction', link: 'https://www.tiktok.com/@nanaachiaa22110/video/7483640374855060741' },
+  { type: 'tiktok', id: '7491994953665498374', creator: 'Marilyn', handle: '@marilyn832', caption: 'Best and affordable boba spots in Kumasi', link: 'https://www.tiktok.com/@marilyn832/video/7491994953665498374' },
 ];
 
 // "Vibes" reel: the shop's own Instagram videos.
 export const VIBES = [
-  { src: '/assets/video/vibe-1.mp4', poster: '/assets/img/precious-2.webp', label: 'Sip' },
-  { src: '/assets/video/vibe-2.mp4', poster: '/assets/img/precious-5.webp', label: 'Smile' },
-  { src: '/assets/video/vibe-3.mp4', poster: '/assets/img/precious-4.webp', label: 'Repeat' },
-  { src: '/assets/video/vibe-4.mp4', poster: '/assets/img/precious-1.webp', label: 'Pop' },
+  { src: '', poster: '/assets/img/precious-2.webp', label: 'Sip' },
+  { src: '', poster: '/assets/img/precious-5.webp', label: 'Smile' },
+  { src: '', poster: '/assets/img/precious-4.webp', label: 'Repeat' },
+  { src: '', poster: '/assets/img/precious-1.webp', label: 'Pop' },
 ];

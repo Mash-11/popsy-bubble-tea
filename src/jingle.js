@@ -6,25 +6,23 @@ export function initJingle(button) {
   let audio = null;
   let synth = null;
   let playing = false;
-  let hasFile = null;
-
-  async function checkFile() {
-    if (hasFile !== null) return hasFile;
-    try {
-      const r = await fetch(JINGLE_SRC, { method: 'HEAD' });
-      hasFile = r.ok && (r.headers.get('content-type') || '').startsWith('audio');
-    } catch { hasFile = false; }
-    return hasFile;
-  }
+  let pausedByHide = false;
+  let usingSynth = false;
 
   function set(on) {
     playing = on;
     button.setAttribute('aria-pressed', String(on));
     button.setAttribute('aria-label', on ? 'Pause the Popsy jingle' : 'Play the Popsy jingle');
-    try { localStorage.setItem('popsy-jingle', on ? '1' : '0'); } catch { /* private mode */ }
   }
 
-  button.addEventListener('click', async () => {
+  function useSynth() {
+    usingSynth = true;
+    synth ||= createSynth();
+    synth.start();
+  }
+
+  // play() is called straight inside the click so browsers count it as a user gesture.
+  button.addEventListener('click', () => {
     if (playing) {
       audio?.pause();
       synth?.stop();
@@ -32,18 +30,21 @@ export function initJingle(button) {
       return;
     }
     set(true);
-    if (await checkFile()) {
-      audio ||= Object.assign(new Audio(JINGLE_SRC), { loop: true, volume: 0.6 });
-      audio.play().catch(() => set(false));
-    } else {
-      synth ||= createSynth();
-      synth.start();
+    if (!audio) {
+      audio = new Audio(JINGLE_SRC);
+      audio.loop = true;
+      audio.volume = 0.7;
+      audio.preload = 'auto';
+      audio.addEventListener('error', () => { if (playing) useSynth(); }, { once: true });
     }
+    const p = audio.play();
+    if (p) p.catch((err) => { if (playing && err.name !== 'AbortError') useSynth(); });
   });
 
-  // pause when the tab is hidden
+  // pause while the tab is in the background, resume when it comes back
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && playing) { audio?.pause(); synth?.stop(); set(false); }
+    if (document.hidden && playing) { audio?.pause(); synth?.stop(); pausedByHide = true; }
+    else if (!document.hidden && pausedByHide && playing) { pausedByHide = false; if (usingSynth) synth.start(); else audio?.play().catch(() => {}); }
   });
 }
 
