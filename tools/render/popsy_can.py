@@ -24,12 +24,13 @@ import bpy  # noqa: I001  (bpy must load before bmesh)
 import bmesh
 from mathutils import Vector
 
-R = 0.62          # can radius
-H = 3.8           # can height
-NECK = 0.22       # tapered shoulder under the lid
-TOP_R = R * 0.9
+# Proportions of Popsy's 500 ml clear can (photo: height ≈ 2.65 × diameter)
+R = 0.7           # can radius
+H = 3.7           # can height
+NECK = 0.16       # short tapered shoulder under the lid
+TOP_R = R * 0.94
 WALL = 0.018      # PET wall thickness
-PEARL_ZONE = 0.62 # height of the settled boba layer
+PEARL_ZONE = 0.72 # height of the settled boba layer
 
 FLAVOURS = {
     'brown-sugar': '#7a4127', 'custard': '#f1c75b', 'caramel-lotus': '#c8823f', 'taro': '#9f7fd1',
@@ -37,6 +38,15 @@ FLAVOURS = {
     'chocolate': '#5a3424', 'oreo': '#55525a', 'raspberry': '#d9567f', 'banana': '#ecd36a',
     'pineapple': '#f2b632', 'malta-fresh': '#6b3a1e', 'matcha': '#8fb36b', 'vanilla': '#efe0bf',
 }
+
+
+# Syrup streaked down the inside of the can. Caramel-type drinks get brown-sugar
+# syrup like the real Popsy can; fruit drinks get a darker sauce of their own colour.
+CARAMEL = '#7a3a12'
+SYRUP = {'brown-sugar': CARAMEL, 'caramel-lotus': CARAMEL, 'caramel-delight': CARAMEL, 'classic': CARAMEL,
+         'custard': '#b0701e', 'malta-fresh': '#4a220c', 'chocolate': '#3a1c10', 'oreo': '#2a2628', 'vanilla': '#a8742e'}
+# How much of the flavour colour tints the milk (the rest is cream)
+TINT = {'brown-sugar': 0.18, 'caramel-lotus': 0.3, 'caramel-delight': 0.25, 'classic': 0.3, 'vanilla': 0.4}
 
 
 def srgb(hexstr, a=1.0):
@@ -167,48 +177,63 @@ def mat_alu():
     return m
 
 
-def mat_tea(hexcol, marble_path):
+def mat_tea(fid, tex):
+    hexcol = FLAVOURS[fid]
     m, nt, b = node_mat('Tea')
     N = nt.nodes
     L = nt.links
     coord = N.new('ShaderNodeTexCoord')
+    # milk: cream tinted by the flavour, softly clouded
     mp = N.new('ShaderNodeMapping')
-    mp.inputs['Scale'].default_value = (1.0, 1.0, 0.45)   # stretch swirls vertically, like cream sinking
+    mp.inputs['Scale'].default_value = (1.0, 1.0, 0.45)
     L.new(coord.outputs['Object'], mp.inputs['Vector'])
     noise = N.new('ShaderNodeTexNoise')
-    noise.inputs['Scale'].default_value = 1.6
+    noise.inputs['Scale'].default_value = 2.2
     noise.inputs['Detail'].default_value = 5
-    noise.inputs['Roughness'].default_value = 0.62
-    noise.inputs['Distortion'].default_value = 1.4
+    noise.inputs['Distortion'].default_value = 1.2
     L.new(mp.outputs['Vector'], noise.inputs['Vector'])
     base = srgb(hexcol)
-    cream = srgb('#f7eddc')
-    light = tuple(base[i] * 0.6 + cream[i] * 0.4 for i in range(3)) + (1,)
-    dark = tuple(c * 0.78 for c in base[:3]) + (1,)
+    cream = srgb('#f1e3cc')
+    t = TINT.get(fid, 0.55)
+    milk = tuple(cream[i] * (1 - t) + base[i] * t for i in range(3)) + (1,)
+    milk2 = tuple(cream[i] * (1 - t * 0.5) + base[i] * t * 0.5 for i in range(3)) + (1,)
     ramp = N.new('ShaderNodeValToRGB')
-    ramp.color_ramp.interpolation = 'EASE'
     e = ramp.color_ramp.elements
-    e[0].position, e[0].color = 0.3, dark
-    e[1].position, e[1].color = 0.5, base
-    e.new(0.68).color = light
+    e[0].position, e[0].color = 0.35, milk
+    e[1].position, e[1].color = 0.65, milk2
     L.new(noise.outputs['Fac'], ramp.inputs['Fac'])
-    # milk foam towards the top of the drink
-    sep = N.new('ShaderNodeSeparateXYZ')
-    L.new(coord.outputs['Object'], sep.inputs['Vector'])
-    foam = N.new('ShaderNodeMapRange')
-    foam.inputs['From Min'].default_value = H / 2 - NECK - 0.42
-    foam.inputs['From Max'].default_value = H / 2 - NECK - 0.12
-    L.new(sep.outputs['Z'], foam.inputs['Value'])
+    # syrup streaks: blotches up top, drips running down (tube-projected mask)
+    mp2 = N.new('ShaderNodeMapping')
+    # Cycles' tube projection expects coordinates centred on 0.5
+    mp2.inputs['Scale'].default_value = (0.5 / R, 0.5 / R, 1 / H)
+    mp2.inputs['Location'].default_value = (0.5, 0.5, 0.5)
+    mp2.inputs['Rotation'].default_value = (0, 0, (sum(map(ord, fid)) % 360) * math.pi / 180)  # each flavour's drips fall differently
+    L.new(coord.outputs['Object'], mp2.inputs['Vector'])
+    img = N.new('ShaderNodeTexImage')
+    img.image = bpy.data.images.load(os.path.join(tex, 'drips.png'))
+    img.image.colorspace_settings.name = 'Non-Color'
+    img.projection = 'TUBE'
+    L.new(mp2.outputs['Vector'], img.inputs['Vector'])
+    syrup = srgb(SYRUP.get(fid, '#000000')) if fid in SYRUP else tuple(c * 0.55 for c in base[:3]) + (1,)
     mix = N.new('ShaderNodeMix')
     mix.data_type = 'RGBA'
-    mix.inputs['B'].default_value = tuple(base[i] * 0.2 + cream[i] * 0.8 for i in range(3)) + (1,)
-    L.new(foam.outputs['Result'], mix.inputs['Factor'])
+    mix.inputs['B'].default_value = syrup
+    L.new(img.outputs['Color'], mix.inputs['Factor'])
     L.new(ramp.outputs['Color'], mix.inputs['A'])
     L.new(mix.outputs['Result'], b.inputs['Base Color'])
     L.new(mix.outputs['Result'], b.inputs['Subsurface Radius'])
-    b.inputs['Subsurface Weight'].default_value = 0.85
+    # syrup is glossier and less milky than the tea around it
+    rough = N.new('ShaderNodeMapRange')
+    rough.inputs['To Min'].default_value = 0.35
+    rough.inputs['To Max'].default_value = 0.12
+    L.new(img.outputs['Color'], rough.inputs['Value'])
+    L.new(rough.outputs['Result'], b.inputs['Roughness'])
+    sss = N.new('ShaderNodeMapRange')
+    sss.inputs['To Min'].default_value = 0.9
+    sss.inputs['To Max'].default_value = 0.3
+    L.new(img.outputs['Color'], sss.inputs['Value'])
+    L.new(sss.outputs['Result'], b.inputs['Subsurface Weight'])
     b.inputs['Subsurface Scale'].default_value = 0.06
-    b.inputs['Roughness'].default_value = 0.32
     return m
 
 
@@ -249,7 +274,7 @@ def mat_paper(hexcol):
 
 
 # ── the can ──────────────────────────────────────────────────────
-def build_can(hexcol, tex, seed=5, name='can'):
+def build_can(fid, tex, seed=5, name='can'):
     root = bpy.data.objects.new(name, None)
     bpy.context.collection.objects.link(root)
 
@@ -268,7 +293,7 @@ def build_can(hexcol, tex, seed=5, name='can'):
 
     top = H / 2 - NECK - 0.1
     tea = own(lathe('tea', liquid_profile(top)))
-    tea.data.materials.append(mat_tea(hexcol, os.path.join(tex, 'marble.png')))
+    tea.data.materials.append(mat_tea(fid, tex))
 
     lid = own(lathe('lid', lid_profile()))
     s2 = lid.modifiers.new('t', 'SOLIDIFY')
@@ -337,9 +362,10 @@ def build_can(hexcol, tex, seed=5, name='can'):
         own(ob)
     bpy.data.objects.remove(proto)
 
-    arc = 1.9
-    lab = own(label_mesh(R + 0.0015, arc, arc * R * 1.03, 0.18))
-    lab.data.materials.append(mat_ink(os.path.join(tex, 'logo.png')))
+    # the printed black ring badge, as on the real can
+    arc = 2.25
+    lab = own(label_mesh(R + 0.0015, arc, arc * R, -0.12))
+    lab.data.materials.append(mat_ink(os.path.join(tex, 'badge.png')))
     lab.visible_shadow = False
     return root
 
@@ -448,7 +474,7 @@ def stills(args):
         reset()
         w, h = 840, 1792
         render_settings(w, h, args.samples, True)
-        can = build_can(FLAVOURS[fid], args.tex)
+        can = build_can(fid, args.tex)
         can.rotation_euler = (0, 0, -0.18)
         studio_lights()
         camera((0, -13.2, 1.15), (0, 0, 0.12), 100, w, h)
@@ -489,7 +515,7 @@ def mockup(args):
         bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -R - 0.002))
         bpy.context.active_object.data.materials.append(paper)
     for i, (fid, (x, y), spin) in enumerate(spec['cans']):
-        c = build_can(FLAVOURS[fid], args.tex, seed=5 + i, name=fid)
+        c = build_can(fid, args.tex, seed=5 + i, name=fid)
         holder = bpy.data.objects.new(f'h{i}', None)
         bpy.context.collection.objects.link(holder)
         c.parent = holder
