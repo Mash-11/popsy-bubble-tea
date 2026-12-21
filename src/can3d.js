@@ -284,15 +284,11 @@ export function initCan(canvas, { color = '#7a4127', studio = false, hideCan = f
 
   // floating pearls
   const floaters = [];
-  // popping boba in the brand colours: glossy, a little see-through, with a soft inner glow
-  const BOBA = [0xe8175d, 0x0fa3a8, 0xff6a00, 0x8e3fb5, 0x23b35a];
-  const fMats = BOBA.map((c) => new THREE.MeshPhysicalMaterial({
-    color: c, emissive: c, emissiveIntensity: 0.12, roughness: 0.18, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03,
-    transparent: true, opacity: 0.9, depthWrite: false,
-  }));
+  // tapioca pearls in Popsy's brown sugar colour: soft satin sheen, slightly see-through
+  const fMat = new THREE.MeshPhysicalMaterial({ color: 0x3a1a0c, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35, transparent: true, opacity: 0.88, depthWrite: false });
   for (let i = 0; i < (studio ? 0 : lowPower ? 7 : 12); i++) {
     const s = 0.12 + rnd() * 0.2;
-    const m = new THREE.Mesh(new THREE.SphereGeometry(s, 24, 18), fMats[i % fMats.length]);
+    const m = new THREE.Mesh(new THREE.SphereGeometry(s, 24, 18), fMat);
     m.userData = { ang: rnd() * Math.PI * 2, rad: 2.2 + rnd() * 2.6, y: (rnd() - 0.5) * 4, speed: 0.08 + rnd() * 0.2, bob: rnd() * Math.PI * 2 };
     scene.add(m);
     floaters.push(m);

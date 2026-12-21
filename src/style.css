@@ -436,17 +436,7 @@ body:not(.is-loading) .nav { animation: navIn 1s var(--ease) .6s both; }
 /* ───────── round 2: top bar, full-screen menu, reviews, about, map ───────── */
 .nav { display: block; padding: 0; }
 .nav__row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem clamp(1rem, 3vw, 2.5rem); }
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .45rem clamp(1rem, 3vw, 2.5rem); background: var(--dark); color: var(--cream); font-size: .78rem; font-weight: 500; }
-.topbar__status { display: flex; align-items: center; gap: .45rem; }
-.topbar__status i { width: 8px; height: 8px; border-radius: 50%; background: #5fd47a; box-shadow: 0 0 0 0 rgba(95,212,122,.6); animation: live 2s infinite; }
-.topbar__status.is-closed i { background: #ff8a78; animation: none; }
 @keyframes live { 70% { box-shadow: 0 0 0 7px rgba(95,212,122,0); } }
-.topbar__mid { opacity: .7; }
-.topbar__links { display: flex; gap: 1.2rem; }
-.topbar__links button, .topbar__links a { background: none; border: 0; padding: 0; color: var(--yellow); font-weight: 700; text-decoration: none; font-size: inherit; }
-.topbar__links button:hover, .topbar__links a:hover { text-decoration: underline; }
-@media (max-width: 900px) { .topbar__mid { display: none; } }
-@media (max-width: 420px) { .topbar__links a { display: none; } }
 
 .burger { display: none; width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(var(--ink-rgb),.08); position: relative; z-index: 2; }
 .nav.is-scrolled .burger { background: rgba(255,246,229,.1); }
@@ -455,7 +445,6 @@ body:not(.is-loading) .nav { animation: navIn 1s var(--ease) .6s both; }
 body.menu-open .burger i:first-child { top: 22px; transform: rotate(45deg); }
 body.menu-open .burger i:last-child { top: 22px; transform: rotate(-45deg); }
 body.menu-open .nav { color: var(--dark); background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
-body.menu-open .nav .topbar { visibility: hidden; }
 @media (max-width: 900px) { .burger { display: block; } }
 
 .mmenu { position: fixed; inset: 0; z-index: 45; background: var(--yellow); color: var(--on-y); display: grid; grid-template-columns: 1.4fr 1fr; gap: 2rem; padding: 7.5rem clamp(1.2rem, 5vw, 4rem) 2.5rem; overflow-y: auto; }
@@ -1168,9 +1157,9 @@ body.menu-open .nav .jingle { color: var(--dark); border-color: rgba(var(--ink-r
 .anatomy__title em { font-style: normal; color: var(--red); }
 .anatomy__hint { margin: 0; font-size: .75rem; letter-spacing: .2em; text-transform: uppercase; opacity: .55; }
 .anatomy__stage { position: relative; min-height: 0; display: grid; place-items: center; }
-.anatomy__can { position: relative; height: 100%; max-height: 92svh; aspect-ratio: 840 / 1792; will-change: transform; }
+.anatomy__can { position: relative; height: 100%; max-height: 92svh; aspect-ratio: 840 / 1792; transform-origin: 50% 50%; }
 .anatomy__layer--tea { -webkit-mask-image: linear-gradient(#000 74%, transparent 79%); mask-image: linear-gradient(#000 74%, transparent 79%); }
-.anatomy__can > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; will-change: transform, opacity; }
+.anatomy__can > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; backface-visibility: hidden; }
 .anatomy__layer { opacity: 0; }
 .anatomy__labels { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .alabel { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; }
@@ -1297,3 +1286,14 @@ html[data-theme='dark'] .mmenu .social { background: rgba(255,241,220,.08); colo
 .momowait__tip[hidden] { display: none; }
 @property --p { syntax: '<number>'; inherits: true; initial-value: 1; }
 @media (prefers-reduced-motion: reduce) { .momowait__steps li.is-now i::after { animation: none; } }
+
+/* Precious: the name always fits its column, sized to the column not the window */
+.precious__copy { container-type: inline-size; min-width: 0; }
+.precious__name, .precious__name * { overflow-wrap: normal; word-break: keep-all; }
+.precious__name { font-size: clamp(1.8rem, 9.4cqi, 5.6rem) !important; }
+
+/* exploded view: promote layers only while the section is pinned */
+.anatomy.is-live .anatomy__can, .anatomy.is-live .anatomy__can > img { will-change: transform, opacity; }
+.alabel em { font-style: normal; display: block; }
+.alabel b, .alabel em, .alabel small { will-change: auto; }
+.anatomy__layer--lid, .anatomy__layer--badge { transform-origin: 50% 30%; }
