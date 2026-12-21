@@ -55,3 +55,4 @@
 .pill--paid, .pill--delivered { background: #c7f0d2; }
 .pill--cancelled, .pill--failed { background: #ffd2cc; }
 .pill--pending_payment { background: #eee; }
+@media (max-width: 600px) { .acct__back { display: none; } }
