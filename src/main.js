@@ -9,6 +9,7 @@ import { initCart, openSizePicker, setUser, addToCart, cartQty, changeQty } from
 import { cupSVG, biteSVG, hydrateCans } from './art.js';
 import { PHOTO_CANS } from './config.js';
 import { initAnatomy } from './anatomy.js';
+import { initTheme } from './theme.js';
 import { initJingle } from './jingle.js';
 import { initSite, openTrack } from './site.js';
 
@@ -557,6 +558,7 @@ initCursor();
 initMagnetic();
 initReveals();
 initAnatomy();
+initTheme();
 
 Promise.all([loaderDone, heroReady]).then(([, { can }]) => {
   heroIntro(can);

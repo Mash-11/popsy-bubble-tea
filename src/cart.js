@@ -143,9 +143,13 @@ function renderMomo() {
   if (!on) return;
   const input = form.elements.momoPhone;
   const net = momoNetwork(input.value || form.elements.phone.value);
-  const badge = $('#momoNet');
-  badge.textContent = net ? MOMO_NAMES[net] : '';
-  badge.dataset.net = net || '';
+  const digits = (input.value || '').replace(/\D/g, '');
+  $$('#momoNets span').forEach((el) => el.classList.toggle('is-on', el.dataset.n === net));
+  $('#momoNets').classList.toggle('has-net', !!net);
+  const bad = !net && digits.length >= 10;
+  $('#momoHint').textContent = net ? `${MOMO_NAMES[net]} will send the prompt to this number.`
+    : bad ? 'That number is not on MTN, Telecel or AT.' : "We'll send a payment prompt to this number.";
+  $('#momoHint').classList.toggle('is-bad', bad);
   if (!input.value && form.elements.phone.value) input.placeholder = form.elements.phone.value;
 }
 
@@ -365,6 +369,12 @@ async function submit() {
 let momoTimer = null;
 let momoRef = '';
 function stopMomo() { clearInterval(momoTimer); momoTimer = null; }
+// wait | fail: drives the colour of the dial and which hints show
+function setMomoState(state) {
+  $('#momoWait').dataset.state = state;
+  $('#momoSteps').hidden = state !== 'wait' || !$('#momoOtp').hidden;
+  $('#momoTip').hidden = state !== 'wait';
+}
 function startMomoWait(res) {
   momoRef = res.ref;
   showStep('momo');
@@ -373,7 +383,13 @@ function startMomoWait(res) {
   $('#momoTitle').textContent = otp ? 'Enter the code' : 'Check your phone';
   $('#momoText').textContent = otp
     ? `${res.momo.network} sent a code to ${res.momo.phone}. Enter it below to get your payment prompt.`
-    : `A ${res.momo.network} prompt for ${cedi(res.total)} is on its way to ${res.momo.phone}. Enter your PIN to approve it.`;
+    : `Approve the ${res.momo.network || 'MoMo'} prompt with your PIN. Keep this screen open.`;
+  $('#momoAmt').textContent = cedi(res.total);
+  $('#momoTo').textContent = res.momo.phone || 'your phone';
+  setMomoState('wait');
+  const mtn = /mtn/i.test(res.momo.network || '');
+  $('#momoTip').textContent = mtn ? 'No prompt? Dial *170#, choose My Wallet, then My Approvals.' : 'No prompt? Open your MoMo menu and look for pending approvals.';
+  $('#momoDial').style.setProperty('--p', 1);
   if (!otp) pollMomo();
 }
 function pollMomo() {
@@ -382,8 +398,10 @@ function pollMomo() {
   const tick = async () => {
     const left = Math.max(0, Math.round((until - Date.now()) / 1000));
     $('#momoTimer').textContent = left ? `Waiting for approval · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '';
+    $('#momoDial').style.setProperty('--p', left / 180);
     if (!left) {
       stopMomo();
+      setMomoState('fail');
       $('#momoTitle').textContent = 'No approval yet';
       $('#momoText').textContent = 'The prompt timed out. If money left your wallet, message us on WhatsApp with your order number.';
       return;
@@ -397,6 +415,7 @@ function pollMomo() {
         showDone('Payment received!', 'Popsy has your order and is shaking it up now. The rider will call you when they are outside.', momoRef);
       } else if (r.status === 'failed') {
         stopMomo();
+        setMomoState('fail');
         $('#momoTitle').textContent = 'Payment declined';
         $('#momoText').textContent = r.message || 'The network declined it. Check your balance and try again, or pay another way.';
         $('#momoTimer').textContent = '';
@@ -442,6 +461,7 @@ export function initCart() {
     try {
       const r = await api('/api/paystack?action=otp', { method: 'POST', body: { reference: momoRef, otp: e.currentTarget.elements.otp.value } });
       $('#momoOtp').hidden = true;
+      setMomoState('wait');
       $('#momoTitle').textContent = 'Check your phone';
       $('#momoText').textContent = r.message || 'Now approve the prompt on your phone with your PIN.';
       pollMomo();

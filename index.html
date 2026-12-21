@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800;900&family=Space+Grotesk:wght@400;500;700&family=Poppins:wght@500;800&display=swap" rel="stylesheet" />
+  <script>/* set the theme before paint so there is no flash */(function(){try{var t=localStorage.getItem('popsy-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;}catch(e){}})();</script>
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body class="is-loading">
@@ -45,6 +46,10 @@
         <a href="#visit">Visit us</a>
       </nav>
       <div class="nav__actions">
+        <button class="nav__icon theme-toggle" id="themeBtn" aria-label="Switch to dark mode" aria-pressed="false">
+          <svg class="i-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+          <svg class="i-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+        </button>
         <button class="jingle" id="jingleBtn" aria-pressed="false" aria-label="Play the Popsy jingle">
           <svg class="jingle__note" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg><span class="jingle__bars"><i></i><i></i><i></i><i></i></span>
           <span class="jingle__text">Jingle</span>
@@ -156,7 +161,7 @@
     </section>
 
 
-    <!-- INSIDE THE CAN: exploded view, then sketch-to-real -->
+    <!-- INSIDE THE CAN: exploded view -->
     <section class="anatomy" id="inside" aria-labelledby="insideTitle">
       <div class="anatomy__pin">
         <header class="anatomy__head">
@@ -167,20 +172,6 @@
         <div class="anatomy__stage" id="anatomyStage">
           <div class="anatomy__can" id="anatomyCan" aria-hidden="true"></div>
           <ol class="anatomy__labels" id="anatomyLabels"></ol>
-        </div>
-      </div>
-      <div class="sketch">
-        <div class="sketch__copy">
-          <p class="eyebrow eyebrow--dark">From first sketch to first sip</p>
-          <h3 class="sketch__title">Drag to pour.</h3>
-          <p class="sketch__text">Every Popsy starts the same way: a clear can, a ring-pull lid, a scoop of boba. Then the milk tea and the brown sugar go in.</p>
-        </div>
-        <div class="sketch__frame" id="sketchFrame">
-          <img class="sketch__real" id="sketchReal" alt="A finished Brown Sugar Popsy can" loading="lazy" decoding="async" />
-          <div class="sketch__draw" id="sketchDraw"><img id="sketchImg" alt="" loading="lazy" decoding="async" /></div>
-          <div class="sketch__handle" id="sketchHandle" aria-hidden="true"><span></span></div>
-          <input class="sketch__range" id="sketchRange" type="range" min="0" max="100" value="62" aria-label="Compare the sketch with the finished can" />
-          <span class="sketch__tag sketch__tag--l">Sketch</span><span class="sketch__tag sketch__tag--r">Served</span>
         </div>
       </div>
     </section>
@@ -401,7 +392,15 @@
         <fieldset class="paymethod">
           <legend>How do you want to pay?</legend>
           <label class="paymethod__opt"><input type="radio" name="method" value="momo" checked /><span><b>Mobile Money</b><small>Approve the prompt on your phone</small></span><i class="paymethod__ic paymethod__ic--momo" aria-hidden="true">MoMo</i></label>
-          <label class="momo" id="momoField">MoMo number<span class="momo__row"><input name="momoPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="055 123 4567" /><b class="momo__net" id="momoNet"></b></span></label>
+          <div class="momo" id="momoField">
+            <label class="momo__label" for="momoPhone">MoMo number</label>
+            <div class="momo__row">
+              <svg class="momo__ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>
+              <input id="momoPhone" name="momoPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="055 123 4567" aria-describedby="momoHint" />
+            </div>
+            <div class="momo__nets" id="momoNets" aria-hidden="true"><span data-n="mtn"><i></i>MTN</span><span data-n="vod"><i></i>Telecel</span><span data-n="atl"><i></i>AT</span></div>
+            <p class="momo__hint" id="momoHint" role="status">We'll send a payment prompt to this number.</p>
+          </div>
           <label class="paymethod__opt"><input type="radio" name="method" value="card" /><span><b>Card</b><small>Visa or Mastercard, secured by Paystack</small></span><i class="paymethod__ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg></i></label>
           <label class="paymethod__opt"><input type="radio" name="method" value="delivery" /><span><b>Pay on delivery</b><small>Cash or MoMo to the rider, order via WhatsApp</small></span><i class="paymethod__ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 16h2l2-6h7l3 6h4"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg></i></label>
         </fieldset>
@@ -410,14 +409,23 @@
       </form>
 
       <div class="drawer__body momowait" id="momoWait" hidden>
-        <div class="momowait__phone" aria-hidden="true"><span class="momowait__ring"></span><span class="momowait__ring momowait__ring--2"></span><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></div>
+        <div class="momowait__dial" id="momoDial" aria-hidden="true">
+          <div class="momowait__phone"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></div>
+        </div>
+        <p class="momowait__amt" id="momoAmt"></p>
         <h4 id="momoTitle">Check your phone</h4>
         <p id="momoText">We've sent a payment prompt to your number. Enter your MoMo PIN to approve it.</p>
+        <ol class="momowait__steps" id="momoSteps">
+          <li class="is-done"><i></i><span>Prompt sent to <b id="momoTo">your phone</b></span></li>
+          <li class="is-now"><i></i><span>Enter your MoMo PIN on your phone</span></li>
+          <li><i></i><span>We confirm it here, no need to refresh</span></li>
+        </ol>
         <form class="momowait__otp" id="momoOtp" hidden novalidate>
           <label>Code from your network<input name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" /></label>
           <button class="btn btn--dark btn--block" type="submit">Confirm code</button>
         </form>
         <p class="momowait__timer" id="momoTimer"></p>
+        <p class="momowait__tip" id="momoTip"></p>
         <button class="btn btn--link momowait__cancel" type="button" id="momoCancel">Use another way to pay</button>
       </div>
 

@@ -1,6 +1,5 @@
 // "Inside every can": the Blender layers of the can come apart on scroll, each part
-// gets a label, then they slide back together. Below it, a drag-to-compare slider
-// goes from the line sketch of the can to the finished render.
+// gets a label, then they slide back together.
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ANATOMY } from './anatomy-data.js';
@@ -52,9 +51,6 @@ export function initAnatomy() {
     return `<li class="alabel" data-for="${id}" data-side="${p.side || 'right'}"><div class="alabel__box"><i class="alabel__line"></i><b>${p.no}</b><span>${p.name}<small>${p.note}</small></span></div></li>`;
   }).join('');
   const labels = [...list.children];
-
-  // sketch slider works with or without motion
-  initSketch();
 
   if (reduced) { section.classList.add('is-static'); return; }
 
@@ -121,51 +117,5 @@ export function initAnatomy() {
       .to(full, { opacity: 1, duration: 0.04, ease: 'none' }, 0.95)
       .to(Object.values(layers), { opacity: 0, duration: 0.03, ease: 'none' }, 0.98);
     return () => { gsap.set([can, full, ...Object.values(layers), ...labels], { clearProps: 'all' }); };
-  });
-}
-
-function initSketch() {
-  const frame = document.getElementById('sketchFrame');
-  if (!frame) return;
-  const range = document.getElementById('sketchRange');
-  document.getElementById('sketchReal').src = canPhoto(ANATOMY.flavour, 'lg');
-  document.getElementById('sketchImg').src = src('sketch');
-  const set = (v) => {
-    const pos = Math.max(0, Math.min(100, v));
-    frame.style.setProperty('--pos', `${pos}%`);
-    range.value = String(Math.round(pos));
-  };
-  set(62);
-  range.addEventListener('input', () => set(Number(range.value)));
-
-  // drag anywhere on the picture; vertical swipes still scroll the page
-  let dragging = false;
-  const fromEvent = (e) => {
-    const r = frame.getBoundingClientRect();
-    return ((e.clientX - r.left) / r.width) * 100;
-  };
-  frame.addEventListener('pointerdown', (e) => {
-    dragging = true;
-    frame.classList.add('is-dragging');
-    gsap.killTweensOf(state);
-    set(fromEvent(e));
-  });
-  window.addEventListener('pointermove', (e) => { if (dragging) set(fromEvent(e)); }, { passive: true });
-  const stop = () => { dragging = false; frame.classList.remove('is-dragging'); };
-  window.addEventListener('pointerup', stop);
-  window.addEventListener('pointercancel', stop);
-
-  // a gentle nudge the first time it comes into view, so people know it moves
-  const state = { v: 62 };
-  ScrollTrigger.create({
-    trigger: frame,
-    start: 'top 70%',
-    once: true,
-    onEnter: () => {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      gsap.timeline({ onUpdate: () => set(state.v) })
-        .to(state, { v: 28, duration: 0.9, ease: 'power2.inOut' })
-        .to(state, { v: 62, duration: 1.1, ease: 'power3.inOut' });
-    },
   });
 }
