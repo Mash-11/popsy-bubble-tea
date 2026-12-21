@@ -1,3 +1,4 @@
+import gsap from 'gsap';
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -17,27 +18,117 @@ export function toast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('is-on'), 2600);
 }
 
-// Simple modal/drawer controller with focus return and Esc to close.
+// Sheets and drawers: spring in, spring out, and on phones they sit at the bottom
+// and can be dragged down to dismiss (rubber-bands upward, springs back if you let go early).
+const phoneMQ = window.matchMedia('(max-width: 640px)');
+let openCount = 0;
+let savedScroll = 0;
+
+function lockPage(on) {
+  const html = document.documentElement;
+  if (on) {
+    if (openCount++ > 0) return;
+    window.__lenis?.stop();
+    savedScroll = window.scrollY;
+    html.classList.add('is-locked');
+    document.body.style.top = `-${savedScroll}px`;
+  } else {
+    if (--openCount > 0) return;
+    openCount = 0;
+    html.classList.remove('is-locked');
+    document.body.style.top = '';
+    const prev = html.style.scrollBehavior;
+    html.style.scrollBehavior = 'auto';
+    window.scrollTo(0, savedScroll);
+    html.style.scrollBehavior = prev;
+    window.__lenis?.start();
+  }
+}
+
 export function overlay(el, { onClose } = {}) {
   let lastFocus = null;
-  const close = () => {
-    if (el.hidden) return;
+  let closing = false;
+  const panel = el.querySelector('.sheet__panel, .drawer__panel');
+  const backdrop = el.querySelector('.sheet__backdrop, .drawer__backdrop');
+  const isDrawer = el.classList.contains('drawer');
+  const g = () => gsap;
+
+  const hiddenState = () => (phoneMQ.matches ? { y: '100%', x: 0, scale: 1, opacity: 1 } : isDrawer ? { x: '100%', y: 0, scale: 1, opacity: 1 } : { y: 30, x: 0, scale: 0.94, opacity: 0 });
+
+  const finish = () => {
     el.hidden = true;
-    document.documentElement.style.overflow = '';
-    window.__lenis?.start();
+    closing = false;
+    g()?.set(panel, { clearProps: 'transform,opacity' });
+    lockPage(false);
     onClose?.();
-    lastFocus?.focus?.();
+    lastFocus?.focus?.({ preventScroll: true });
+  };
+  const close = () => {
+    if (el.hidden || closing) return;
+    closing = true;
+    if (!g()) { finish(); return; }
+    g().to(backdrop, { opacity: 0, duration: 0.3, ease: 'power2.out' });
+    g().to(panel, { ...hiddenState(), duration: phoneMQ.matches ? 0.38 : 0.32, ease: 'power3.in', onComplete: finish });
   };
   const open = () => {
     lastFocus = document.activeElement;
+    closing = false;
     el.hidden = false;
-    document.documentElement.style.overflow = 'hidden';
-    window.__lenis?.stop();
-    const f = el.querySelector('input:checked, button:not([data-close]), input, select, textarea');
-    f?.focus({ preventScroll: true });
+    lockPage(true);
+    if (g()) {
+      g().killTweensOf([panel, backdrop]);
+      g().fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.35 });
+      g().fromTo(panel, hiddenState(), { x: 0, y: 0, scale: 1, opacity: 1, duration: phoneMQ.matches ? 0.7 : 0.6, ease: phoneMQ.matches ? 'elastic.out(1, 0.88)' : 'expo.out' });
+    }
+    // only move focus on keyboard/mouse devices: on phones it pops the keyboard up
+    if (!window.matchMedia('(hover: none)').matches) {
+      const f = el.querySelector('input:checked, button:not([data-close]), input, select, textarea');
+      f?.focus({ preventScroll: true });
+    }
   };
   el.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) close(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+  // drag to dismiss (phones)
+  if (panel) {
+    let y0 = 0, x0 = 0, dy = 0, t0 = 0, state = 'idle', scroller = null;
+    panel.addEventListener('touchstart', (e) => {
+      if (!phoneMQ.matches || e.touches.length > 1) return;
+      const t = e.touches[0];
+      y0 = t.clientY; x0 = t.clientX; dy = 0; t0 = performance.now(); state = 'maybe';
+      scroller = e.target.closest('.drawer__body, .sheet__panel');
+      if (e.target.closest('input, textarea, select, .tops, .size__options')) state = e.target.closest('.grab, .drawer__head') ? 'maybe' : 'idle';
+    }, { passive: true });
+    panel.addEventListener('touchmove', (e) => {
+      if (state === 'idle') return;
+      const t = e.touches[0];
+      const my = t.clientY - y0;
+      const mx = t.clientX - x0;
+      if (state === 'maybe') {
+        if (Math.abs(my) < 6) return;
+        const atTop = !scroller || scroller.scrollTop <= 0;
+        if (my > 0 && Math.abs(my) > Math.abs(mx) && atTop) state = 'drag'; else { state = 'idle'; return; }
+      }
+      e.preventDefault();
+      dy = my;
+      const y = dy > 0 ? dy : -18 * (1 - 1 / (-dy / 60 + 1)); // pulling up resists like iOS
+      g()?.set(panel, { y });
+      g()?.set(backdrop, { opacity: Math.max(0.25, 1 - Math.max(0, dy) / (panel.offsetHeight * 1.1)) });
+    }, { passive: false });
+    const end = () => {
+      if (state !== 'drag') { state = 'idle'; return; }
+      state = 'idle';
+      const v = dy / Math.max(1, performance.now() - t0);
+      if (dy > Math.min(140, panel.offsetHeight * 0.28) || v > 0.65) close();
+      else {
+        g()?.to(panel, { y: 0, duration: 0.75, ease: 'elastic.out(1, 0.6)' });
+        g()?.to(backdrop, { opacity: 1, duration: 0.3 });
+      }
+    };
+    panel.addEventListener('touchend', end);
+    panel.addEventListener('touchcancel', end);
+  }
+
   return { open, close, get isOpen() { return !el.hidden; } };
 }
 

@@ -174,11 +174,11 @@ function shadowTexture() {
   return new THREE.CanvasTexture(c);
 }
 
-export function initCan(canvas, { color = '#7a4127' } = {}) {
+export function initCan(canvas, { color = '#7a4127', studio = false } = {}) {
   const isSmall = window.matchMedia('(max-width: 760px)').matches;
-  const lowPower = isSmall || (navigator.hardwareConcurrency || 4) <= 4;
+  const lowPower = studio || isSmall || (navigator.hardwareConcurrency || 4) <= 4;
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: window.devicePixelRatio < 2, alpha: true, powerPreference: lowPower ? 'default' : 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: studio || window.devicePixelRatio < 2, alpha: true, powerPreference: lowPower ? 'default' : 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, lowPower ? 1.25 : 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -270,7 +270,7 @@ export function initCan(canvas, { color = '#7a4127' } = {}) {
   label.position.y = 0.18;
   label.renderOrder = 3;
   can.add(label);
-  logoTexture().then((tex) => {
+  const logoReady = logoTexture().then((tex) => {
     label.material.map = tex;
     label.material.opacity = 1;
     label.material.needsUpdate = true;
@@ -285,7 +285,7 @@ export function initCan(canvas, { color = '#7a4127' } = {}) {
   // floating pearls
   const floaters = [];
   const fMat = new THREE.MeshPhysicalMaterial({ color: 0x2a140b, roughness: 0.2, clearcoat: 1 });
-  for (let i = 0; i < (lowPower ? 7 : 12); i++) {
+  for (let i = 0; i < (studio ? 0 : lowPower ? 7 : 12); i++) {
     const s = 0.12 + rnd() * 0.2;
     const m = new THREE.Mesh(new THREE.SphereGeometry(s, 24, 18), fMat);
     m.userData = { ang: rnd() * Math.PI * 2, rad: 2.2 + rnd() * 2.6, y: (rnd() - 0.5) * 4, speed: 0.08 + rnd() * 0.2, bob: rnd() * Math.PI * 2 };
@@ -294,6 +294,32 @@ export function initCan(canvas, { color = '#7a4127' } = {}) {
   }
 
   const state = { scroll: 0, px: 0, py: 0, tx: 0, ty: 0, visible: true, intro: 0 };
+
+  // Studio mode: no loop, no listeners. Renders still frames of the can in any flavour.
+  if (studio) {
+    shadow.visible = false;
+    state.intro = 1;
+    const w = canvas.width;
+    const h = canvas.height;
+    renderer.setPixelRatio(1);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.position.set(0, 0.25, 9.4);
+    camera.updateProjectionMatrix();
+    return {
+      ready: logoReady.catch(() => {}),
+      shot(hex, turn = 0) {
+        teaMat.color.set(hex);
+        frame(0);
+        can.rotation.y = turn;
+        can.position.y = 0;
+        root.rotation.set(0.06, 0, 0);
+        renderer.render(scene, camera);
+        return canvas.toDataURL('image/webp', 0.9);
+      },
+      dispose() { renderer.dispose(); },
+    };
+  }
 
   function resize() {
     const w = canvas.clientWidth;

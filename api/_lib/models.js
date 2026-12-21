@@ -58,7 +58,7 @@ const rateSchema = new Schema({
 });
 
 const lineSchema = new Schema({
-  id: String, name: String, size: String, sizeLabel: String, unitPrice: Number, qty: Number, lineTotal: Number,
+  id: String, name: String, kind: String, size: String, sizeLabel: String, toppings: [String], unitPrice: Number, qty: Number, lineTotal: Number,
 }, { _id: false });
 
 const orderSchema = new Schema({

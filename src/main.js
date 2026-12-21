@@ -2,10 +2,11 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import Lenis from 'lenis';
-import { MENU, SIZES, DELIVERY_ZONES, PASTRIES, TOPPINGS } from '../shared/store.js';
+import { MENU, SIZES, DELIVERY_ZONES, BITES, TOPPINGS } from '../shared/store.js';
 import { BRAND, REVIEWS, VIBES, AMBASSADOR, PRECIOUS_TIKTOKS, MOTION_MENU_VIDEO, MOTION_MENU_POSTER } from './content.js';
 import { $, $$, cedi, esc, api } from './ui.js';
-import { initCart, openSizePicker, setUser } from './cart.js';
+import { initCart, openSizePicker, setUser, addToCart } from './cart.js';
+import { cupSVG, biteSVG, hydrateCans, canImage } from './art.js';
 import { initJingle } from './jingle.js';
 import { initSite, openTrack } from './site.js';
 
@@ -14,54 +15,137 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isTouch = window.matchMedia('(hover: none)').matches;
 
 // ───────────────── content injection
-function cupSVG(p) {
-  // a little Popsy can for the menu cards
-  return `<svg viewBox="0 0 120 220" aria-hidden="true">
-    <defs><linearGradient id="g-${p.id}" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".25" stop-color="#fff" stop-opacity=".05"/><stop offset=".8" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".25"/></linearGradient></defs>
-    <rect x="66" y="0" width="9" height="60" rx="4" fill="#fff" opacity=".9" transform="rotate(8 70 30)"/>
-    <rect x="10" y="40" width="100" height="175" rx="14" fill="${p.accent}" opacity=".25"/>
-    <rect x="13" y="60" width="94" height="152" rx="12" fill="${p.color}"/>
-    <rect x="13" y="60" width="94" height="22" rx="10" fill="#fff6e8"/>
-    ${[...Array(9)].map((_, i) => `<circle cx="${24 + (i % 5) * 18 + (i > 4 ? 9 : 0)}" cy="${i > 4 ? 186 : 200}" r="8" fill="#1a0d07"/>`).join('')}
-    <circle cx="60" cy="130" r="27" fill="#fff" opacity=".95"/>
-    <circle cx="60" cy="130" r="22" fill="none" stroke="#d58bc9" stroke-width="2" stroke-dasharray="20 9"/>
-    <text x="60" y="126" text-anchor="middle" font-family="Arial" font-size="8" fill="#b77bc0">POPSY</text>
-    <text x="60" y="136" text-anchor="middle" font-family="Arial" font-weight="700" font-size="9" fill="#f5a23d">BUBBLE</text>
-    <text x="60" y="145" text-anchor="middle" font-family="Arial" font-size="8" fill="#45c1c6">TEA</text>
-    <rect x="8" y="36" width="104" height="10" rx="5" fill="#dfe3e8"/>
-    <rect x="10" y="40" width="100" height="175" rx="14" fill="url(#g-${p.id})"/>
-  </svg>`;
+// ── the shelf: four floating cans at a time, like the hero
+const PER_PAGE = 4;
+const PAGES = Math.ceil(MENU.length / PER_PAGE);
+let shelfPage = 0;
+let shelfBusy = false;
+
+function drinkHTML(p, i) {
+  return `<article class="drink" style="--c:${p.color};--a:${p.accent};--d:${(i % PER_PAGE) * -0.9}s" data-id="${p.id}">
+    <button class="drink__hit" type="button" aria-label="Choose ${esc(p.name)}"></button>
+    <div class="drink__stage" aria-hidden="true">
+      <span class="drink__glow"></span>
+      <span class="drink__pearl drink__pearl--a"></span><span class="drink__pearl drink__pearl--b"></span>
+      <div class="drink__float"><div class="drink__can" data-can="${p.id}">${cupSVG(p)}</div></div>
+      <span class="drink__shadow"></span>
+    </div>
+    <div class="drink__info">
+      ${p.tag ? `<span class="drink__tag">${esc(p.tag)}</span>` : ''}
+      <h3 class="drink__name">${esc(p.name)}</h3>
+      <p class="drink__tagline">${esc(p.tagline)}</p>
+      <div class="drink__row"><span class="drink__price">From ${cedi(SIZES.medium.price)}</span><span class="drink__add" aria-hidden="true">+</span></div>
+    </div>
+  </article>`;
 }
 
-// light card colours get dark text so names and prices stay readable
-function isLight(hex) {
-  const n = parseInt(hex.replace('#', ''), 16);
-  const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4;
+function shelfMarkup(page) {
+  return MENU.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE).map((p, i) => drinkHTML(p, page * PER_PAGE + i)).join('');
+}
+
+function updateShelfUI() {
+  const from = shelfPage * PER_PAGE + 1;
+  const to = Math.min(MENU.length, from + PER_PAGE - 1);
+  $('#shelfCount').textContent = `${String(from).padStart(2, '0')}–${String(to).padStart(2, '0')} of ${MENU.length}`;
+  $$('#shelfDots button').forEach((d, i) => { d.classList.toggle('is-on', i === shelfPage); d.setAttribute('aria-selected', String(i === shelfPage)); });
+  $('#shelfMore').firstChild.textContent = shelfPage === PAGES - 1 ? 'Start again ' : 'More flavours ';
+  // warm up the next page's renders
+  const n = (shelfPage + 1) % PAGES;
+  MENU.slice(n * PER_PAGE, n * PER_PAGE + PER_PAGE).forEach((p) => canImage(p));
+}
+
+function goShelf(next, dir = 1) {
+  next = (next + PAGES) % PAGES;
+  const stage = $('#shelfStage');
+  if (shelfBusy || next === shelfPage) { gsap.to(stage, { x: 0, duration: 0.7, ease: 'elastic.out(1, 0.55)' }); return; }
+  shelfBusy = true;
+  const old = $$('.drink', stage);
+  gsap.timeline({ onComplete: () => { shelfBusy = false; } })
+    .to(old, { x: -70 * dir, y: -24, opacity: 0, rotate: -6 * dir, duration: 0.32, stagger: 0.04, ease: 'power2.in' })
+    .add(() => {
+      shelfPage = next;
+      gsap.set(stage, { x: 0 });
+      stage.innerHTML = shelfMarkup(shelfPage);
+      hydrateCans(stage);
+      updateShelfUI();
+      gsap.from($$('.drink', stage), { x: 90 * dir, y: 40, opacity: 0, rotate: 8 * dir, duration: 0.95, stagger: 0.07, ease: 'elastic.out(1, 0.72)', clearProps: 'transform,opacity' });
+    });
+}
+
+// drag the shelf sideways: follows the finger with rubber-band resistance, then springs
+function shelfDrag() {
+  const stage = $('#shelfStage');
+  let x0 = 0, y0 = 0, dx = 0, t0 = 0, dragging = false, decided = false, moved = false;
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    x0 = e.clientX; y0 = e.clientY; dx = 0; t0 = performance.now(); dragging = true; decided = false; moved = false;
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!dragging || shelfBusy) return;
+    const mx = e.clientX - x0;
+    const my = e.clientY - y0;
+    if (!decided) {
+      if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+      decided = true;
+      if (Math.abs(my) > Math.abs(mx)) { dragging = false; return; } // vertical: let the page scroll
+      stage.setPointerCapture?.(e.pointerId);
+      stage.classList.add('is-dragging');
+    }
+    moved = true;
+    dx = mx;
+    const lim = stage.clientWidth * 0.35;
+    const rubber = Math.sign(dx) * lim * (1 - 1 / (Math.abs(dx) / lim + 1));
+    gsap.set(stage, { x: rubber });
+    gsap.set($$('.drink', stage), { rotate: (i) => rubber * (i % 2 ? 0.03 : 0.018) });
+  });
+  const end = () => {
+    if (!dragging) return;
+    dragging = false;
+    stage.classList.remove('is-dragging');
+    const v = dx / Math.max(1, performance.now() - t0);
+    gsap.to($$('.drink', stage), { rotate: 0, duration: 0.9, ease: 'elastic.out(1, 0.45)' });
+    if (decided && (Math.abs(dx) > 70 || Math.abs(v) > 0.5)) goShelf(shelfPage + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+    else gsap.to(stage, { x: 0, duration: 0.9, ease: 'elastic.out(1, 0.45)' });
+  };
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', end);
+  // a drag should not also open the drink
+  stage.addEventListener('click', (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
 }
 
 function renderMenu() {
-  $('#menuTrack').innerHTML = MENU.map((p, i) => `
-    <article class="card ${isLight(p.color) ? 'card--light' : ''}" style="--c:${p.color};--a:${p.accent}" data-id="${p.id}" data-cursor="Add" tabindex="0" role="button" aria-label="Add ${esc(p.name)} to cart">
-      <span class="card__num">${String(i + 1).padStart(2, '0')}</span>
-      ${p.tag ? `<span class="card__tag">${esc(p.tag)}</span>` : ''}
-      <div class="card__art"><div class="card__cup">${cupSVG(p)}</div></div>
-      <div>
-        <h3 class="card__name">${esc(p.name)}</h3>
-        <p class="card__tagline">${esc(p.tagline)}</p>
-        <div class="card__row"><span class="card__price">From ${cedi(SIZES.medium.price)}</span><span class="card__add" aria-hidden="true">+</span></div>
-      </div>
+  const stage = $('#shelfStage');
+  stage.innerHTML = shelfMarkup(0);
+  $('#shelfDots').innerHTML = [...Array(PAGES)].map((_, i) => `<button type="button" role="tab" aria-label="Flavours ${i * PER_PAGE + 1} to ${Math.min(MENU.length, i * PER_PAGE + PER_PAGE)}"></button>`).join('');
+  updateShelfUI();
+  stage.addEventListener('click', (e) => {
+    const d = e.target.closest('.drink');
+    if (d) openSizePicker(d.dataset.id);
+  });
+  $('#shelfMore').addEventListener('click', () => goShelf(shelfPage + 1, 1));
+  $('#shelfPrev').addEventListener('click', () => goShelf(shelfPage - 1, -1));
+  $('#shelfDots').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const i = $$('#shelfDots button').indexOf(b);
+    goShelf(i, i > shelfPage ? 1 : -1);
+  });
+  shelfDrag();
+  // render the 3D cans once the menu is close
+  new IntersectionObserver(([en], io) => { if (en.isIntersecting) { hydrateCans(stage); io.disconnect(); } }, { rootMargin: '700px 0px' }).observe(stage);
+
+  $('#biteGrid').innerHTML = BITES.map((b) => `<article class="bite" style="--c:${b.color};--a:${b.accent}">
+      <div class="bite__art">${biteSVG(b)}</div>
+      <div class="bite__info"><h4>${esc(b.name)}</h4><p>${esc(b.tagline)}</p></div>
+      <div class="bite__row"><b>${cedi(b.price)}</b><button class="bite__add" type="button" data-bite="${b.id}" aria-label="Add ${esc(b.name)} to cart">+</button></div>
     </article>`).join('');
-  $('#menuTrack').addEventListener('click', (e) => {
-    const c = e.target.closest('.card');
-    if (c) openSizePicker(c.dataset.id);
+  $('#biteGrid').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-bite]');
+    if (!b) return;
+    gsap.fromTo(b, { scale: 0.8 }, { scale: 1, duration: 0.6, ease: 'elastic.out(1, 0.4)' });
+    addToCart(b.dataset.bite, 'each', 1);
   });
-  $('#menuTrack').addEventListener('keydown', (e) => {
-    const c = e.target.closest('.card');
-    if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSizePicker(c.dataset.id); }
-  });
-  $('#pastryList').innerHTML = PASTRIES.map((x) => `<li>${esc(x)}</li>`).join('');
-  $('#toppingList').innerHTML = TOPPINGS.map((x) => `<li>${esc(x)}</li>`).join('');
+  $('#toppingList').innerHTML = TOPPINGS.map((t) => `<li>${esc(t.name)} <span>+${cedi(t.price)}</span></li>`).join('');
 }
 
 function renderZones() {
@@ -216,7 +300,12 @@ function renderFooter() {
 
 // ───────────────── motion
 function initLenis() {
-  if (reduced) return;
+  if (reduced || isTouch || !window.matchMedia('(pointer: fine)').matches) {
+    // native scrolling on phones and tablets; anchors glide natively
+    document.documentElement.style.scrollBehavior = 'smooth';
+    document.documentElement.style.scrollPaddingTop = '96px';
+    return;
+  }
   const lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
   window.__lenis = lenis;
   lenis.on('scroll', ScrollTrigger.update);
@@ -312,17 +401,9 @@ function initReveals() {
     },
   });
 
-  // menu: pinned horizontal scroll on desktop
-  const mm = gsap.matchMedia();
-  mm.add('(min-width: 761px)', () => {
-    const track = $('#menuTrack');
-    const dist = () => track.scrollWidth - window.innerWidth;
-    gsap.to(track, {
-      x: () => -dist(), ease: 'none',
-      scrollTrigger: { trigger: '.menu__viewport', start: 'center center', end: () => `+=${dist()}`, pin: true, scrub: 1, invalidateOnRefresh: true, anticipatePin: 1 },
-    });
-  });
-  gsap.from('.card', { y: 80, opacity: 0, stagger: 0.05, duration: 0.9, ease: 'expo.out', clearProps: 'transform,opacity', scrollTrigger: { trigger: '.menu', start: 'top 75%', once: true } });
+  // shelf drops in
+  gsap.from('#shelfStage .drink', { y: 90, opacity: 0, stagger: 0.08, duration: 1.1, ease: 'elastic.out(1, 0.75)', clearProps: 'transform,opacity', scrollTrigger: { trigger: '.shelf', start: 'top 80%', once: true } });
+  gsap.from('.bite', { y: 50, opacity: 0, stagger: 0.06, duration: 0.8, ease: 'expo.out', clearProps: 'transform,opacity', scrollTrigger: { trigger: '.bites', start: 'top 85%', once: true } });
 
   // phones fan in
   gsap.from('.phone', { y: 160, rotate: (i) => (i % 2 ? 6 : -6), opacity: 0, stagger: 0.08, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: '#reviews', start: 'top 70%' } });

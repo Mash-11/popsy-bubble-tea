@@ -64,7 +64,7 @@ export default handler({
     await db();
     let promo = null;
     if (body.promoCode) {
-      promo = await findPromo(body.promoCode, { subtotal: quote.subtotal, phone: body.customer?.phone });
+      promo = await findPromo(body.promoCode, { subtotal: quote.drinksSubtotal, phone: body.customer?.phone });
       quote = priceOrder({ items: body.items, zoneId: body.zoneId, method, promo: promoPublic(promo) });
     }
 

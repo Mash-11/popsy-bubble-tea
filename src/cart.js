@@ -1,7 +1,9 @@
 // Cart, size picker, checkout, Paystack and WhatsApp ordering.
-import { MENU, SIZES, DELIVERY_ZONES, PAYSTACK_FEE_RATE, priceOrder } from '../shared/store.js';
+import gsap from 'gsap';
+import { MENU, BITES, SIZES, TOPPINGS, MAX_TOPPINGS, DELIVERY_ZONES, PAYSTACK_FEE_RATE, priceOrder } from '../shared/store.js';
 import { BRAND } from './content.js';
 import { $, $$, cedi, esc, toast, overlay, api, turnstile } from './ui.js';
+import { thumb, canImage, cupSVG, hydrateCans } from './art.js';
 
 const KEY = 'popsy-cart-v1';
 let cart = load();
@@ -11,47 +13,97 @@ let promo = null; // promo the server confirmed { code, type, value, maxDiscount
 function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY)) || [];
-    return raw.filter((l) => MENU.some((m) => m.id === l.id) && SIZES[l.size]);
+    return raw.filter((l) => (MENU.some((m) => m.id === l.id) && SIZES[l.size]) || (BITES.some((b) => b.id === l.id) && l.size === 'each'))
+      .map((l) => ({ ...l, toppings: (l.toppings || []).filter((t) => TOPPINGS.some((x) => x.id === t)) }));
   } catch { return []; }
 }
 function save() { localStorage.setItem(KEY, JSON.stringify(cart)); }
 
-export function addToCart(id, size, qty = 1) {
-  const line = cart.find((l) => l.id === id && l.size === size);
+const sameTops = (a = [], b = []) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
+const itemOf = (id) => MENU.find((m) => m.id === id) || BITES.find((b) => b.id === id);
+const lineLabel = (l) => {
+  if (l.size === 'each') return 'Bite';
+  const tops = (l.toppings || []).map((t) => TOPPINGS.find((x) => x.id === t)?.name).filter(Boolean);
+  return SIZES[l.size].label + (tops.length ? ` · ${tops.join(', ')}` : '');
+};
+const unitPrice = (l) => {
+  if (l.size === 'each') return BITES.find((b) => b.id === l.id)?.price || 0;
+  return SIZES[l.size].price + (l.toppings || []).reduce((s, t) => s + (TOPPINGS.find((x) => x.id === t)?.price || 0), 0);
+};
+
+export function addToCart(id, size, qty = 1, toppings = []) {
+  const line = cart.find((l) => l.id === id && l.size === size && sameTops(l.toppings, toppings));
   if (line) line.qty = Math.min(20, line.qty + qty);
-  else cart.push({ id, size, qty });
+  else cart.push({ id, size, qty, toppings: [...toppings] });
   save();
   render();
   const count = $('#cartCount');
   count.classList.remove('bump');
   void count.offsetWidth;
   count.classList.add('bump');
-  const p = MENU.find((m) => m.id === id);
-  toast(`${p.name} (${SIZES[size].label}) added`);
+  island({ id, size, qty, toppings });
 }
 
-// ─── size picker
+// ─── "added" pill: grows out of the top of the screen, sized to its content
+let islandTimer;
+function island(l) {
+  const el = $('#island');
+  const p = itemOf(l.id);
+  el.innerHTML = `${thumb(l.id)}<span class="island__txt"><b>${l.qty > 1 ? `${l.qty}× ` : ''}${esc(p.name)} added</b><small>${esc(lineLabel(l))} · ${cedi(unitPrice(l) * l.qty)}</small></span><button type="button" class="island__btn">View cart</button>`;
+  el.querySelector('.island__btn').onclick = () => { hideIsland(); openCart(); };
+  hydrateCans(el);
+  clearTimeout(islandTimer);
+  const wasHidden = el.hidden;
+  el.hidden = false;
+  gsap.killTweensOf(el);
+  if (wasHidden) {
+    gsap.fromTo(el, { y: -30, scaleX: 0.35, scaleY: 0.6, opacity: 0, borderRadius: 40 },
+      { y: 0, scaleX: 1, scaleY: 1, opacity: 1, duration: 0.75, ease: 'elastic.out(1, 0.7)' });
+    gsap.fromTo(el.children, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.35, delay: 0.15, stagger: 0.05 });
+  } else {
+    gsap.fromTo(el, { scale: 0.94 }, { scale: 1, duration: 0.6, ease: 'elastic.out(1, 0.5)' });
+  }
+  islandTimer = setTimeout(hideIsland, 3200);
+}
+function hideIsland() {
+  const el = $('#island');
+  if (el.hidden) return;
+  gsap.to(el, { y: -20, scaleX: 0.4, scaleY: 0.6, opacity: 0, duration: 0.35, ease: 'power3.in', onComplete: () => { el.hidden = true; } });
+}
+
+// ─── drink sheet: size, toppings, quantity
 let picking = null;
 let pickQty = 1;
+let pickTops = [];
 const sizeSheet = overlay($('#sizeSheet'));
 
 export function openSizePicker(id) {
   picking = MENU.find((m) => m.id === id);
   if (!picking) return;
   pickQty = 1;
+  pickTops = [];
   const el = $('#sizeSheet');
   el.style.setProperty('--flavor', picking.color);
+  el.style.setProperty('--flavor-2', picking.accent);
   $('#sizeTitle').textContent = picking.name;
   $('#sizeTagline').textContent = picking.tagline;
   $('#sizeQty').textContent = pickQty;
+  const can = $('#sizeSwatch');
+  can.innerHTML = cupSVG(picking);
+  canImage(picking).then((src) => { if (src && picking && $('#sizeTitle').textContent === picking.name) can.innerHTML = `<img class="can-img" src="${src}" alt="">`; });
   el.querySelector('input[value="large"]').checked = true;
+  $$('#topOptions input').forEach((i) => { i.checked = false; i.disabled = false; });
   updatePickTotal();
   sizeSheet.open();
   window.dispatchEvent(new CustomEvent('popsy:flavor', { detail: picking }));
 }
 function updatePickTotal() {
   const size = $('#sizeSheet input[name="size"]:checked').value;
-  $('#sizeTotal').textContent = cedi(SIZES[size].price * pickQty);
+  pickTops = $$('#topOptions input:checked').map((i) => i.value);
+  const full = pickTops.length >= MAX_TOPPINGS;
+  $$('#topOptions input').forEach((i) => { i.disabled = full && !i.checked; });
+  $('#topNote').textContent = pickTops.length ? `${pickTops.length} of ${MAX_TOPPINGS}` : `Up to ${MAX_TOPPINGS}`;
+  $('#sizeTotal').textContent = cedi(unitPrice({ size, toppings: pickTops }) * pickQty);
 }
 
 // ─── drawer
@@ -77,18 +129,21 @@ function render() {
   $('#cartCount').textContent = count;
 
   $('#cartLines').innerHTML = cart.map((l, i) => {
-    const p = MENU.find((m) => m.id === l.id);
-    const size = SIZES[l.size];
-    return `<li class="cart__line" style="--c:${p.color}">
-      <span class="cart__dot"></span>
-      <div><b>${esc(p.name)}</b><small>${size.label} · ${cedi(size.price)}</small></div>
+    const p = itemOf(l.id);
+    return `<li class="cart__line">
+      ${thumb(l.id)}
+      <div class="cart__info"><b>${esc(p.name)}</b><small>${esc(lineLabel(l))}</small><em>${cedi(unitPrice(l) * l.qty)}</em></div>
       <div class="cart__ctrl">
-        <button type="button" data-line="${i}" data-d="-1" aria-label="Remove one">−</button>
+        <button type="button" data-line="${i}" data-d="-1" aria-label="${l.qty === 1 ? 'Remove' : 'Remove one'}">${l.qty === 1 ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>' : '−'}</button>
         <span>${l.qty}</span>
         <button type="button" data-line="${i}" data-d="1" aria-label="Add one">+</button>
       </div>
     </li>`;
   }).join('');
+  $('#checkoutSummary').innerHTML = cart.length ? `<div class="summary__thumbs">${cart.slice(0, 5).map((l) => thumb(l.id)).join('')}${cart.length > 5 ? `<span class="summary__more">+${cart.length - 5}</span>` : ''}</div>
+    <div class="summary__txt"><b>${cart.reduce((n, l) => n + l.qty, 0)} item${cart.reduce((n, l) => n + l.qty, 0) === 1 ? '' : 's'}</b><small>${esc(cart.map((l) => itemOf(l.id).name).slice(0, 3).join(', '))}${cart.length > 3 ? '…' : ''}</small></div>
+    <button type="button" class="summary__edit" data-edit-cart>Edit</button>` : '';
+  hydrateCans($('#drawer'));
   $('#cartEmpty').hidden = cart.length > 0;
 
   // totals (same maths as the server)
@@ -106,7 +161,8 @@ function render() {
   $('#tPromo').textContent = `−${cedi(disc)}`;
   if (promo) $('#tPromoLabel').textContent = `Promo ${promo.code}`;
   if (promo && step === 'checkout' && !disc && sub) {
-    $('#promoMsg').textContent = `Add GH₵${promo.minSubtotal - sub} more in drinks to use ${promo.code}.`;
+    const drinks = priceOrder({ items: cart, zoneId: 'pickup', method: 'delivery' }).drinksSubtotal;
+    $('#promoMsg').textContent = `Add ${cedi(promo.minSubtotal - drinks)} more in drinks to use ${promo.code}.`;
     $('#promoMsg').className = 'promo__msg is-bad';
   }
   $('#tSub').textContent = cedi(sub);
@@ -182,7 +238,7 @@ async function applyPromo() {
   const msg = $('#promoMsg');
   const code = input.value.trim().toUpperCase();
   if (!code) { promo = null; msg.textContent = ''; render(); return; }
-  const sub = priceOrder({ items: cart, zoneId: 'pickup', method: 'delivery' }).subtotal;
+  const sub = priceOrder({ items: cart, zoneId: 'pickup', method: 'delivery' }).drinksSubtotal;
   const btn = $('#promoBtn');
   btn.disabled = true;
   try {
@@ -272,7 +328,7 @@ async function submit() {
   }
 }
 
-export function openCart() { showStep('cart'); drawer.open(); }
+export function openCart() { hideIsland(); showStep('cart'); drawer.open(); }
 
 export function initCart() {
   // zones
@@ -294,7 +350,8 @@ export function initCart() {
     if (step === 'cart') {
       showStep('checkout');
       prefill();
-      form.elements.name.focus({ preventScroll: true });
+      form.scrollTop = 0;
+      if (!window.matchMedia('(hover: none)').matches) form.elements.name.focus({ preventScroll: true });
     } else submit();
   });
   $('#backToCart').addEventListener('click', () => showStep('cart'));
@@ -316,9 +373,11 @@ export function initCart() {
   });
   $('#sizeAdd').addEventListener('click', () => {
     const size = $('#sizeSheet input[name="size"]:checked').value;
-    addToCart(picking.id, size, pickQty);
     sizeSheet.close();
+    addToCart(picking.id, size, pickQty, pickTops);
   });
+  $('#topOptions').innerHTML = TOPPINGS.map((t) => `<label class="top"><input type="checkbox" value="${t.id}"><span>${esc(t.name)}</span><em>+${cedi(t.price)}</em></label>`).join('');
+  $('#checkoutSummary').addEventListener('click', (e) => { if (e.target.closest('[data-edit-cart]')) showStep('cart'); });
 
   // fee note
   $('.totals__fee dt').textContent = `Paystack fee (${(PAYSTACK_FEE_RATE * 100).toFixed(2)}%)`;

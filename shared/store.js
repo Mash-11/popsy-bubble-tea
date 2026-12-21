@@ -39,9 +39,23 @@ export const MENU = [
   { id: 'vanilla', name: 'Vanilla', tagline: 'Soft, sweet, simple.', color: '#efe0bf', accent: '#fffaf0' },
 ];
 
-// On the menu board but not sold online yet (no prices confirmed).
-export const PASTRIES = ['Waffles', 'Meat Pie', 'Spring Rolls', 'Cup Cakes'];
-export const TOPPINGS = ['Cheese Foam', 'Lotus Crumbs & Sauce', 'Boba Pearls (Brown Sugar)', 'Whipped Cream', "Hershey's Caramel"];
+// Bites from the menu board. PLACEHOLDER PRICES (GHS): confirm with Popsy before launch.
+export const BITES = [
+  { id: 'waffles', name: 'Waffles', tagline: 'Golden, crisp edges, soft middle.', price: 35, color: '#e9a94b', accent: '#fff0cf' },
+  { id: 'meat-pie', name: 'Meat Pie', tagline: 'Flaky pastry, peppery minced beef.', price: 20, color: '#c9833f', accent: '#ffe6c6' },
+  { id: 'spring-rolls', name: 'Spring Rolls', tagline: 'Three crunchy rolls, veggie filled.', price: 25, color: '#d99a3d', accent: '#fff1d1' },
+  { id: 'cup-cakes', name: 'Cup Cakes', tagline: 'Soft sponge, swirl of frosting.', price: 15, color: '#f08bb0', accent: '#ffe3ee' },
+];
+// Extra toppings, added per drink. PLACEHOLDER PRICES (GHS): confirm with Popsy.
+export const TOPPINGS = [
+  { id: 'cheese-foam', name: 'Cheese Foam', price: 10 },
+  { id: 'lotus', name: 'Lotus Crumbs & Sauce', price: 10 },
+  { id: 'boba', name: 'Extra Boba Pearls', price: 8 },
+  { id: 'whipped-cream', name: 'Whipped Cream', price: 8 },
+  { id: 'caramel', name: "Hershey's Caramel", price: 8 },
+];
+export const PASTRIES = BITES.map((b) => b.name);
+export const MAX_TOPPINGS = 3;
 
 // PLACEHOLDER DELIVERY ZONES AND FEES (GHS), around KNUST / Ayeduase, Kumasi.
 // Update with Popsy's real figures before launch.
@@ -77,7 +91,7 @@ export function promoDiscount(promo, subtotal) {
 
 /**
  * Price an order from raw client input. Throws on anything invalid.
- * items: [{ id, size, qty }]
+ * items: [{ id, size, qty, toppings? }] (bites use size 'each')
  * method: 'paystack' | 'delivery' (pay on delivery via WhatsApp)
  * promo: a validated promo (server) or the preview the server returned (browser)
  */
@@ -86,20 +100,34 @@ export function priceOrder({ items, zoneId, method, promo }) {
   if (items.length > 30) throw new Error('Too many items in one order.');
 
   const lines = items.map((raw) => {
+    const qty = Math.floor(Number(raw.qty));
+    if (!(qty >= 1 && qty <= MAX_QTY_PER_LINE)) throw new Error('Invalid quantity.');
+    const bite = BITES.find((b) => b.id === raw.id);
+    if (bite) {
+      return { id: bite.id, name: bite.name, kind: 'bite', size: 'each', sizeLabel: 'Bite', toppings: [], unitPrice: bite.price, qty, lineTotal: bite.price * qty };
+    }
     const product = MENU.find((m) => m.id === raw.id);
     const size = SIZES[raw.size];
-    const qty = Math.floor(Number(raw.qty));
-    if (!product) throw new Error('Unknown drink in cart.');
+    if (!product) throw new Error('Unknown item in cart.');
     if (!size) throw new Error('Pick a size for every drink.');
-    if (!(qty >= 1 && qty <= MAX_QTY_PER_LINE)) throw new Error('Invalid quantity.');
+    const ids = Array.isArray(raw.toppings) ? [...new Set(raw.toppings)] : [];
+    if (ids.length > MAX_TOPPINGS) throw new Error(`Up to ${MAX_TOPPINGS} toppings per drink.`);
+    const tops = ids.map((id) => {
+      const t = TOPPINGS.find((x) => x.id === id);
+      if (!t) throw new Error('Unknown topping.');
+      return t;
+    });
+    const unitPrice = size.price + tops.reduce((s, t) => s + t.price, 0);
     return {
       id: product.id,
       name: product.name,
+      kind: 'drink',
       size: raw.size,
-      sizeLabel: size.label,
-      unitPrice: size.price,
+      sizeLabel: tops.length ? `${size.label} + ${tops.map((t) => t.name).join(', ')}` : size.label,
+      toppings: tops.map((t) => t.id),
+      unitPrice,
       qty,
-      lineTotal: size.price * qty,
+      lineTotal: unitPrice * qty,
     };
   });
 
@@ -107,8 +135,9 @@ export function priceOrder({ items, zoneId, method, promo }) {
   if (!zone) throw new Error('Pick a delivery location.');
 
   const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
+  const drinksSubtotal = lines.filter((l) => l.kind === 'drink').reduce((s, l) => s + l.lineTotal, 0);
   const deliveryFee = zone.fee;
-  const discount = promoDiscount(promo, subtotal);
+  const discount = promoDiscount(promo, drinksSubtotal); // promos apply to drinks only
   const base = round2(subtotal - discount + deliveryFee);
 
   // Gross-up so that after Paystack takes 1.95% Popsy still gets `base` in full.
@@ -120,5 +149,5 @@ export function priceOrder({ items, zoneId, method, promo }) {
   }
 
   const total = round2(base + processingFee);
-  return { lines, zone, subtotal, discount, promoCode: discount ? promo.code : undefined, deliveryFee, processingFee, total, currency: CURRENCY };
+  return { lines, zone, subtotal, drinksSubtotal, discount, promoCode: discount ? promo.code : undefined, deliveryFee, processingFee, total, currency: CURRENCY };
 }

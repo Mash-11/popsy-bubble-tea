@@ -62,7 +62,7 @@
   </header>
 
   <!-- FULL-SCREEN MENU -->
-  <div class="mmenu" id="mobileMenu" hidden>
+  <div class="mmenu" id="mobileMenu" data-lenis-prevent hidden>
     <nav class="mmenu__links" aria-label="Menu">
       <a href="#menu"><span>01</span>Menu</a>
       <a href="#reviews"><span>02</span>Reviews</a>
@@ -123,19 +123,38 @@
       </div>
     </section>
 
-    <!-- MENU (horizontal pinned scroll) -->
+    <!-- MENU (floating shelf, 4 at a time) -->
     <section class="menu" id="menu">
       <div class="menu__head">
-        <h2 class="section-title" data-split>Milky Teas</h2>
+        <div>
+          <p class="eyebrow eyebrow--dark">16 flavours · shaken to order</p>
+          <h2 class="section-title" data-split>Milky Teas</h2>
+        </div>
         <p class="menu__prices"><span>Medium <b>GH₵60</b></span><span>Large <b>GH₵80</b></span></p>
       </div>
-      <div class="menu__viewport">
-        <div class="menu__track" id="menuTrack"><!-- cards injected --></div>
+
+      <div class="shelf" id="shelf" aria-roledescription="carousel" aria-label="Milky tea flavours">
+        <div class="shelf__stage" id="shelfStage" aria-live="polite"><!-- drinks injected --></div>
+        <div class="shelf__bar">
+          <button class="shelf__arrow" type="button" id="shelfPrev" aria-label="Previous flavours"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <div class="shelf__dots" id="shelfDots" role="tablist" aria-label="Flavour pages"></div>
+          <span class="shelf__count" id="shelfCount">01–04 of 16</span>
+          <button class="btn btn--dark shelf__more" type="button" id="shelfMore">More flavours <span aria-hidden="true">→</span></button>
+        </div>
       </div>
-      <div class="extras">
-        <div><h3>Bites</h3><ul id="pastryList"></ul></div>
-        <div><h3>Extra toppings</h3><ul id="toppingList"></ul></div>
-        <p class="fine">Bites and toppings are available in store. Ask for them in your order notes.</p>
+
+      <div class="bites" id="bites">
+        <div class="bites__head">
+          <h3>Bites</h3>
+          <p>Something to go with your Popsy.</p>
+        </div>
+        <div class="bites__grid" id="biteGrid"><!-- bites injected --></div>
+      </div>
+
+      <div class="toppings">
+        <h3>Extra toppings</h3>
+        <ul id="toppingList"></ul>
+        <p class="fine">Pick up to three when you add a drink.</p>
       </div>
     </section>
 
@@ -293,26 +312,40 @@
   </main>
 
   <!-- SIZE PICKER -->
-  <div class="sheet" id="sizeSheet" role="dialog" aria-modal="true" aria-labelledby="sizeTitle" hidden>
+  <div class="sheet sheet--drink" id="sizeSheet" data-lenis-prevent role="dialog" aria-modal="true" aria-labelledby="sizeTitle" hidden>
     <div class="sheet__backdrop" data-close></div>
     <div class="sheet__panel sheet__panel--size">
+      <span class="grab" aria-hidden="true"></span>
       <button class="sheet__x" data-close aria-label="Close">×</button>
-      <div class="size__swatch" id="sizeSwatch"></div>
+      <div class="pick__hero">
+        <div class="pick__glow" aria-hidden="true"></div>
+        <div class="pick__can" id="sizeSwatch"></div>
+      </div>
       <h3 id="sizeTitle">Flavour</h3>
       <p class="size__tag" id="sizeTagline"></p>
-      <div class="size__options" role="radiogroup" aria-label="Size">
-        <label class="size__opt"><input type="radio" name="size" value="medium" /><span class="size__cup size__cup--m"></span><b>Medium</b><em>GH₵60</em></label>
-        <label class="size__opt"><input type="radio" name="size" value="large" checked /><span class="size__cup size__cup--l"></span><b>Large</b><em>GH₵80</em></label>
+      <div class="pick__group">
+        <p class="pick__label">Size</p>
+        <div class="size__options" role="radiogroup" aria-label="Size">
+          <label class="size__opt"><input type="radio" name="size" value="medium" /><span class="size__cup size__cup--m"></span><b>Medium</b><em>GH₵60</em></label>
+          <label class="size__opt"><input type="radio" name="size" value="large" checked /><span class="size__cup size__cup--l"></span><b>Large</b><em>GH₵80</em></label>
+        </div>
       </div>
-      <div class="qty"><button type="button" data-qty="-1" aria-label="Less">−</button><span id="sizeQty">1</span><button type="button" data-qty="1" aria-label="More">+</button></div>
-      <button class="btn btn--yellow btn--block" id="sizeAdd">Add to cart · <span id="sizeTotal">GH₵80</span></button>
+      <div class="pick__group">
+        <p class="pick__label">Extra toppings <small id="topNote">Up to 3</small></p>
+        <div class="tops" id="topOptions"></div>
+      </div>
+      <div class="pick__foot">
+        <div class="qty"><button type="button" data-qty="-1" aria-label="Less">−</button><span id="sizeQty">1</span><button type="button" data-qty="1" aria-label="More">+</button></div>
+        <button class="btn btn--yellow pick__add" id="sizeAdd">Add · <span id="sizeTotal">GH₵80</span></button>
+      </div>
     </div>
   </div>
 
   <!-- CART + CHECKOUT DRAWER -->
-  <aside class="drawer" id="drawer" aria-label="Cart" hidden>
+  <aside class="drawer" id="drawer" data-lenis-prevent aria-label="Cart" hidden>
     <div class="drawer__backdrop" data-close></div>
     <div class="drawer__panel">
+      <span class="grab" aria-hidden="true"></span>
       <div class="drawer__head">
         <h3 id="drawerTitle">Your cart</h3>
         <button class="sheet__x" data-close aria-label="Close">×</button>
@@ -324,6 +357,7 @@
       </div>
 
       <form class="drawer__body checkout" id="checkoutForm" hidden novalidate>
+        <div class="summary" id="checkoutSummary"></div>
         <label>Full name<input name="name" required autocomplete="name" placeholder="Ama Mensah" /></label>
         <label>Phone number for the rider<input name="phone" required type="tel" autocomplete="tel" placeholder="024 123 4567" /></label>
         <label>Email (for your receipt)<input name="email" type="email" autocomplete="email" placeholder="you@email.com" /></label>
@@ -359,7 +393,7 @@
   </aside>
 
   <!-- ORDER DONE -->
-  <div class="sheet" id="doneSheet" role="dialog" aria-modal="true" hidden>
+  <div class="sheet" id="doneSheet" data-lenis-prevent role="dialog" aria-modal="true" hidden>
     <div class="sheet__backdrop" data-close></div>
     <div class="sheet__panel sheet__panel--done">
       <div class="done__burst" aria-hidden="true"></div>
@@ -371,7 +405,7 @@
   </div>
 
   <!-- FEEDBACK -->
-  <div class="sheet" id="feedbackSheet" role="dialog" aria-modal="true" aria-labelledby="fbTitle" hidden>
+  <div class="sheet" id="feedbackSheet" data-lenis-prevent role="dialog" aria-modal="true" aria-labelledby="fbTitle" hidden>
     <div class="sheet__backdrop" data-close></div>
     <form class="sheet__panel sheet__panel--form" id="feedbackForm" novalidate>
       <button class="sheet__x" type="button" data-close aria-label="Close">×</button>
@@ -400,7 +434,7 @@
   </div>
 
   <!-- TRACK ORDER -->
-  <div class="sheet" id="trackSheet" role="dialog" aria-modal="true" aria-labelledby="trackTitle" hidden>
+  <div class="sheet" id="trackSheet" data-lenis-prevent role="dialog" aria-modal="true" aria-labelledby="trackTitle" hidden>
     <div class="sheet__backdrop" data-close></div>
     <div class="sheet__panel sheet__panel--form">
       <button class="sheet__x" type="button" data-close aria-label="Close">×</button>
@@ -418,6 +452,7 @@
   <a class="wa-float" href="#" data-wa target="_blank" rel="noopener" aria-label="Order on WhatsApp"><span class="wa-float__ic"><span data-icon="whatsapp"></span></span><span class="wa-float__txt"><b>Order on WhatsApp</b><small>We reply in minutes</small></span></a>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="island" id="island" aria-live="polite" hidden></div>
 
   <script type="module" src="/src/main.js"></script>
 </body>

@@ -37,6 +37,7 @@ async function topFlavours(since) {
   return Order.aggregate([
     { $match: { createdAt: { $gte: since }, status: { $in: COUNTED } } },
     { $unwind: '$lines' },
+    { $match: { 'lines.kind': { $ne: 'bite' } } },
     { $group: { _id: '$lines.name', qty: { $sum: '$lines.qty' }, revenue: { $sum: '$lines.lineTotal' } } },
     { $sort: { qty: -1, revenue: -1 } },
     { $limit: 10 },
