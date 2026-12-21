@@ -463,8 +463,8 @@ MOCKUPS = {
     'row': dict(stand=True, cans=[('custard', (-1.6, 0), 0.12), ('taro', (0, 0), -0.05), ('strawberry', (1.6, 0), 0.08)],
                 cam=((0, -11.5, 2.1), 50), target=(0, 0, 1.95), sun_from=(-7, -9, 8.5)),
     # scattered, angled like a lifestyle flat lay
-    'scatter': dict(cans=[('brown-sugar', (-1.7, -1.0), math.radians(-35)), ('matcha', (0.1, 0.35), math.radians(-28)),
-                          ('blueberry', (2.0, 1.15), math.radians(-22))],
+    'scatter': dict(cans=[('brown-sugar', (-1.54, 0.37), math.radians(-34)), ('matcha', (0.16, 0.25), math.radians(-30)),
+                          ('blueberry', (1.17, -0.97), math.radians(-27))],
                     cam=((0.1, 0.1, 12), 50), sun_from=(-6, 5, 7)),
     # hero line-up of five flavours
     'lineup': dict(cans=[('chocolate', (-3.0, 0), 0.1), ('matcha', (-1.5, 0), -0.1), ('brown-sugar', (0, 0), 0.0),
